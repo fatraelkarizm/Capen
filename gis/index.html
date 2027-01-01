@@ -2,1107 +2,257 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Capen GIS: café ingredient prices in Penang</title>
-<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
-<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
-<style>
-  :root { --bg:#f8fafc; --panel:#ffffff; --line:#e2e8f0; --text:#0f172a; --mute:#64748b;
-          --budget:#059669; --mid:#d97706; --premium:#e11d48; --none:#94a3b8;
-          --accent:#0d9488; --accent-soft:#f0fdfa; --accent-hi:#0d9488; --accent-hi-soft:#f0fdfa; --accent-hi-line:#99f6e4; }
-  input[type=checkbox] { accent-color:var(--accent-hi); width:14px; height:14px; cursor:pointer; }
-  * { box-sizing:border-box; }
-  body { margin:0; font:13px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text);
-         -webkit-font-smoothing:antialiased; display:grid; grid-template-columns:var(--nw,228px) 1fr; transition:grid-template-columns .22s cubic-bezier(.4,0,.2,1); height:100vh; overflow:hidden; }
-  body.nc { --nw:64px; }
-  #nav { background:#ffffff; border-right:1px solid var(--line); display:flex; flex-direction:column; padding:18px 10px; overflow:hidden; color:var(--text); }
-  #nav .brand { padding:2px 8px 20px; }
-  #nav .brand b { color:#0f172a; letter-spacing:-.02em; } #nav .brand b span { color:#0d9488; }
-  #nav a { display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:8px; color:#475569; text-decoration:none;
-           font-weight:500; font-size:13px; white-space:nowrap; cursor:pointer; transition:background .15s, color .15s; margin-bottom:2px; }
-  #nav a:hover { background:#f1f5f9; color:#0f172a; }
-  #nav a.on { background:#f0fdfa; color:#0f766e; font-weight:600; box-shadow:inset 2px 0 0 #0d9488; }
-  #nav a svg { flex:none; opacity:.85; } #nav a.on svg { opacity:1; } #nav .grow { flex:1; }
-  body.nc #nav .lbl, body.nc #nav .brand h1 { display:none; } body.nc #nav .col svg { transform:rotate(180deg); }
-  main { overflow:hidden; height:100vh; } .view { display:none; height:100vh; } .view.on { display:block; }
-  #v-map.on { display:grid; grid-template-columns:var(--lw,270px) 1fr var(--rw,340px); transition:grid-template-columns .25s; }
-  .page { overflow-y:auto; padding:32px 40px; } .page > h1 { font-size:24px; margin:0 0 4px; } .page > p.sub { margin-bottom:24px; max-width:760px; }
-  .about-kpis { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 22px; }
-  .about-kpi { display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 13px; font-size:13px; font-weight:600; color:var(--text); box-shadow:0 1px 2px rgba(15,23,42,.03); font-variant-numeric:tabular-nums; }
-  .about-kpi svg { color:var(--mute); flex:none; }
-  .grid3 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
-  @media (max-width:1180px) { .grid3 { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
-  @media (max-width:760px) { .grid3 { grid-template-columns:1fr; } }
-  .acard { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; display:flex; flex-direction:column; gap:10px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
-  .acard .ahd { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; font-weight:700; color:var(--mute); letter-spacing:.02em; }
-  .acard .abdg { font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; background:#f1f5f9; color:#475569; border:1px solid var(--line); border-radius:6px; padding:2px 7px; white-space:nowrap; }
-  .acard h3 { display:flex; align-items:center; gap:8px; margin:0; font-size:16px; font-weight:700; letter-spacing:-.01em; color:var(--text); }
-  .acard h3 svg { color:#475569; flex:none; }
-  .acard .atag { display:inline-block; width:max-content; font-size:11px; font-weight:600; color:#475569; background:#f8fafc; border:1px solid var(--line); border-radius:999px; padding:2px 10px; }
-  .acard p { margin:0; font-size:13px; color:#334155; line-height:1.55; }
-  .acard .sublab { font-size:11px; font-weight:700; color:var(--text); margin-top:4px; }
-  .acard .apills { display:flex; flex-wrap:wrap; gap:6px; }
-  .acard .apill { font-size:11.5px; color:#334155; background:#f8fafc; border:1px solid var(--line); border-radius:7px; padding:3px 9px; }
-  .acard .tiers { display:flex; flex-wrap:wrap; gap:8px; margin-top:2px; }
-  .acard .tier { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; border-radius:999px; padding:4px 10px; border:1px solid transparent; }
-  .acard .tier i { width:7px; height:7px; border-radius:50%; display:inline-block; }
-  .acard .tier.b { background:#ecfdf5; color:#047857; border-color:#a7f3d0; } .acard .tier.b i { background:#059669; }
-  .acard .tier.m { background:#fffbeb; color:#b45309; border-color:#fde68a; } .acard .tier.m i { background:#d97706; }
-  .acard .tier.p { background:#fff1f2; color:#be123c; border-color:#fecdd3; } .acard .tier.p i { background:#e11d48; }
-  .acard .anote { display:flex; align-items:flex-start; gap:8px; background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 11px; font-size:12px; color:#475569; margin-top:auto; }
-  .acard .anote svg { flex:none; margin-top:1px; color:#64748b; }
-  .mape { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:4px; }
-  .mape .mlab { font-size:11.5px; font-weight:600; color:var(--text); margin-bottom:5px; }
-  .mape .mlab small { display:block; font-weight:500; color:var(--mute); }
-  .mape .mbar { display:flex; align-items:center; gap:8px; }
-  .mape .mtrack { flex:1; height:7px; background:#f1f5f9; border-radius:999px; overflow:hidden; }
-  .mape .mfill { height:100%; border-radius:999px; background:#64748b; }
-  .mape .mfill.best { background:#0d9488; }
-  .mape .mval { font-size:11.5px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums; }
-  .acard.warn { background:linear-gradient(180deg, #fffbeb 0%, #fef9e7 100%); border-color:#fde68a; border-left:4px solid #d97706; }
-  .acard.warn .ahd, .acard.warn h3, .acard.warn h3 svg { color:#92400e; }
-  .acard.warn ul { margin:4px 0 0; padding-left:18px; font-size:13px; color:#1f2937; display:flex; flex-direction:column; gap:7px; line-height:1.45; }
-  .team-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
-  .tmem { display:flex; align-items:center; gap:9px; background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
-  .tmem .av { width:28px; height:28px; border-radius:50%; background:#e2e8f0; color:#334155; display:grid; place-items:center; font-size:11px; font-weight:700; flex:none; }
-  .tmem.lead .av { background:#e0f2fe; color:#0369a1; }
-  .tmem b { display:block; font-size:11.5px; color:var(--text); line-height:1.25; }
-  .tmem small { font-size:10.5px; color:var(--mute); }
-  .grid2 { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px; }
-  .page .dec, .page .panel { background:#fff; margin:0; } .panel { border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
-  .panel h3 { margin:0 0 8px; font-size:14px; }
-  table.list { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
-  table.list th { text-align:left; font-size:11px; text-transform:uppercase; color:var(--mute); padding:10px 12px; background:#fafbfc; border-bottom:1px solid var(--line); }
-  table.list td { padding:8px 12px; } table.list tr.go { cursor:pointer; } table.list tr.go:hover td { background:var(--accent-soft); }
-  svg.i { vertical-align:-3px; flex:none; } .btn svg.i { margin-right:6px; }
-  .kpi2 .bdg svg.i { vertical-align:0; } .take .ic { color:#b86e00; }
-  .card2, .kpi2, .take { box-shadow:0 1px 2px rgba(15,23,42,.04); transition:box-shadow .18s, border-color .18s, transform .18s; }
-  .kpi2:hover, .card2.lift:hover { box-shadow:0 4px 16px rgba(15,23,42,.06); border-color:#cbd5e1; transform:translateY(-1px); }
-  .sect { display:flex; align-items:center; gap:10px; margin:28px 0 12px; } .sect h2 { font-size:15px; font-weight:600; letter-spacing:-.01em; margin:0; } .sect::after { content:''; flex:1; height:1px; background:var(--line); }
-  .acts { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; }
-  .act { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; display:flex; gap:14px; }
-  .act .ib { width:36px; height:36px; border-radius:9px; display:grid; place-items:center; flex:none; background:var(--accent-hi-soft); color:var(--accent-hi); }
-  .act .q { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); }
-  .act .a { font-size:15px; font-weight:700; letter-spacing:-.01em; margin:3px 0 6px; } .act .why { color:var(--mute); font-size:13px; line-height:1.5; }
-  .bdg2 { width:26px; height:26px; border-radius:7px; background:var(--accent-hi-soft); color:var(--accent-hi); display:inline-grid; place-items:center; }
-  .act ul { margin:6px 0 0; padding-left:18px; font-size:13px; } .act li { margin:3px 0; } .act li.go { cursor:pointer; } .act li.go:hover { color:var(--accent-hi); }
-  .fcard { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
-  .fcard .big { font-size:28px; font-weight:700; letter-spacing:-.02em; margin:6px 0; font-variant-numeric:tabular-nums; }
-  .verdict { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:600; border-radius:6px; padding:3px 9px; }
-  .verdict.warn { background:#fff1f2; color:#be123c; border:1px solid #fecdd3; } .verdict.ok { background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; }
-  .phead { display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
-  .phead .eyebrow { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); }
-  .phead .eyebrow b { color:var(--accent-hi); } .phead .eyebrow i { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--budget); margin-right:6px; font-style:normal; }
-  .phead h1 { font-size:24px; font-weight:700; letter-spacing:-.02em; margin:2px 0 0; } .phead .grow { flex:1; }
-  .phead select { width:auto; min-width:200px; height:36px; border-radius:8px; font-weight:500; background:#fff; }
-  .take { display:flex; gap:14px; align-items:center; background:#f0fdfa; border:1px solid #99f6e4; border-radius:12px; padding:15px 18px; margin-bottom:16px; }
-  .take .ic { width:38px; height:38px; border-radius:9px; background:#ccfbf1; color:#0f766e; display:grid; place-items:center; flex:none; font-size:18px; }
-  .take .lab { font-size:10px; font-weight:700; letter-spacing:.08em; color:#0f766e; text-transform:uppercase; }
-  .take .lab span { background:#0f766e; color:#fff; border-radius:4px; padding:1px 6px; margin-left:6px; letter-spacing:.02em; text-transform:none; font-size:10px; }
-  .take p { margin:4px 0 0; font-size:13.5px; color:#134e4a; } .take .grow { flex:1; } .take .btn { background:#0f172a; border-color:#0f172a; color:#fff; box-shadow:none; }
-  .take .btn:hover { background:#1e293b; border-color:#1e293b; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin-bottom:16px; }
-  .kpi2 { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; position:relative; }
-  .kpi2 small { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); }
-  .kpi2 .v { font-size:26px; font-weight:800; margin:8px 0 2px; font-variant-numeric:tabular-nums; } .kpi2 .v.g { color:#1e7b45; }
-  .kpi2 .v span { font-size:13px; color:var(--mute); font-weight:500; } .kpi2 .s { font-size:12px; color:var(--mute); }
-  .kpi2 .bdg { position:absolute; top:12px; right:12px; width:28px; height:28px; border-radius:8px; display:grid; place-items:center; font-size:14px; }
-  .cards2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:14px; margin-bottom:14px; }
-  .card2 { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
-  .card2 h3 { margin:0; font-size:15px; } .card2 .sub2 { color:var(--mute); font-size:12px; margin:2px 0 12px; }
-  .card2 .hd { display:flex; align-items:flex-start; gap:8px; } .card2 .hd .grow { flex:1; }
-  .hbar { display:grid; grid-template-columns:110px 1fr 64px; align-items:center; gap:10px; margin:9px 0; cursor:pointer; }
-  .hbar .t { text-align:right; color:var(--mute); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .hbar .b { height:16px; border-radius:0 6px 6px 0; } .hbar .n { font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
-  .hbar:hover .t { color:var(--text); } .foot2 { display:flex; justify-content:space-between; font-size:12px; color:var(--mute); margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
-  .donut { display:flex; gap:18px; align-items:center; flex-wrap:wrap; justify-content:center; }
-  .leg2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; flex:1; min-width:220px; }
-  .leg2 div { display:flex; align-items:center; gap:8px; background:var(--bg); border-radius:8px; padding:7px 10px; font-size:13px; } .leg2 b { margin-left:auto; }
-  .sup { display:flex; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; }
-  .sup:last-child { border:0; } .sup .rk { width:24px; height:24px; border-radius:50%; background:var(--bg); display:grid; place-items:center; font-size:12px; font-weight:700; flex:none; }
-  .sup:first-child .rk { background:var(--accent); color:#fff; } .sup .nm { font-weight:700; } .sup .pr { margin-left:auto; text-align:right; font-variant-numeric:tabular-nums; }
-  .sup .pr b { display:block; } .sup:hover .nm { color:#b86e00; }
-  .calc { display:grid; grid-template-columns:1fr 200px 200px; gap:14px; align-items:center; }
-  .calc .out { border-radius:12px; padding:14px 16px; } .calc .out small { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
-  .calc .out b { display:block; font-size:26px; margin:4px 0; font-variant-numeric:tabular-nums; }
-  .calc .m { background:#e9f8ef; border:1px solid #bfe8cf; color:#1e7b45; } .calc .y { background:#111827; color:#fff; } .calc .y small { color:#fbbf24; }
-  .pillv { display:inline-block; border:1px solid var(--accent-hi-line); background:var(--accent-hi-soft); color:#0f766e; border-radius:999px; padding:2px 10px; font-weight:600; font-size:12px; }
-  .chipv { display:inline-block; border-radius:999px; padding:1px 8px; font-size:12px; font-weight:700; }
-  .chipv.d { background:#e9f8ef; color:#1e7b45; border:1px solid #bfe8cf; } .chipv.u { background:#fdecec; color:#b42318; border:1px solid #f6c7c3; }
-  @media (max-width:900px) { .calc { grid-template-columns:1fr; } .cards2 { grid-template-columns:1fr; } .take { flex-wrap:wrap; } }
-  .plan { display:grid; grid-template-columns:330px 1fr; gap:16px; align-items:start; }
-  .plan .panel { background:#fff; } .plan > * { min-width:0; } #pl-out table { table-layout:auto; } #pl-out .panel { overflow-x:auto; }
-  .chips { display:flex; flex-direction:column; gap:6px; }
-  .chip { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:10px; padding:6px 8px; cursor:pointer; user-select:none; }
-  .chip.on { border-color:var(--accent); background:var(--accent-soft); }
-  .chip .nm { flex:1; } .chip .med { color:var(--mute); font-size:12px; }
-  .qty { display:none; align-items:center; gap:4px; } .chip.on .qty { display:flex; }
-  .qty button { width:22px; height:22px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; line-height:1; }
-  .qty span { min-width:16px; text-align:center; font-weight:700; }
-  .row2 { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; } .row2 select { flex:1; min-width:120px; }
-  .summary { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:14px; }
-  .summary div { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
-  .summary small { color:var(--mute); display:block; } .summary b { font-size:22px; font-variant-numeric:tabular-nums; }
-  .summary .hl { background:var(--accent-soft); border-color:#fde3b8; }
-  .stop { display:flex; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; }
-  .stop:hover .nm { color:var(--accent); } .stop .rk { width:26px; height:26px; border-radius:50%; background:var(--bg); display:grid; place-items:center; font-weight:700; flex:none; }
-  .stop:first-child .rk { background:var(--accent); color:#fff; }
-  .stop .nm { font-weight:700; } .stop .tot { margin-left:auto; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .stop .tot b { font-size:16px; display:block; }
-  .pill { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px; background:var(--bg); color:var(--mute); margin-left:4px; }
-  .item-best td { padding:7px 10px; } .item-best tr.go:hover td { background:var(--accent-soft); }
-  .empty { color:var(--mute); padding:20px; text-align:center; }
-  @media (max-width:900px) { .plan { grid-template-columns:1fr; } .page { padding:20px 16px; } }
-  .big { font-size:28px; font-weight:800; font-variant-numeric:tabular-nums; }
-  aside { background:var(--panel); overflow-y:auto; padding:20px; }
-  #left { border-right:1px solid var(--line); } #right { border-left:1px solid var(--line); }
-  #map { position:relative; }
-  #legend, #layers, #timebar { z-index:2; }
-  .bar span:last-child { white-space:nowrap; }
-  h1 { font-size:17px; margin:0 0 2px; } h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--mute); margin:20px 0 8px; font-weight:600; }
-  p.sub { margin:0; color:var(--mute); }
-  label.chk { display:flex; align-items:center; gap:8px; padding:3px 0; cursor:pointer; }
-  label.chk span.n { margin-left:auto; color:var(--mute); font-variant-numeric:tabular-nums; }
-  select { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px; font:inherit; }
-  .seg { display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
-  .seg button { flex:1; background:none; border:0; color:var(--mute); padding:6px; font:inherit; cursor:pointer; }
-  .seg button.on { background:var(--accent); color:#fff; font-weight:600; }
-  .seg { border-radius:999px; background:var(--bg); } .seg button { border-radius:999px; }
-  .brand { display:flex; align-items:center; gap:10px; margin-bottom:6px; } .brand svg { flex:none; }
-  .brand b span { color:var(--accent); }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 4px 16px rgba(20,30,50,.08); }
-  #layers { position:absolute; top:16px; right:56px; padding:10px 12px; } #layers b { display:block; margin-bottom:4px; }
-  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; }
-  #timebar { position:absolute; left:16px; right:16px; bottom:24px; background:#fff; border:1px solid var(--line); box-shadow:0 4px 16px rgba(20,30,50,.08);
-             border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:12px; }
-  #timebar input { flex:1; accent-color:#0d9488; }
-  #play { background:var(--accent); border:0; border-radius:50%; width:30px; height:30px; cursor:pointer; color:#fff; font-size:13px; display:grid; place-items:center; }
-  #month { font-weight:600; min-width:74px; font-variant-numeric:tabular-nums; }
-  #legend { position:absolute; top:16px; left:16px; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 4px 16px rgba(20,30,50,.08); padding:10px 12px; }
-  #legend .row { display:flex; align-items:center; gap:8px; }
-  .grad { width:160px; height:8px; border-radius:4px; background:linear-gradient(90deg,#2f9e5b,#e6e1d3,#d9473f); }
-  .kpi { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .kpi div { background:var(--accent-hi-soft); border:1px solid var(--accent-hi-line) !important; border-radius:8px; padding:10px; }
-  .kpi b { display:block; font-size:18px; font-variant-numeric:tabular-nums; } .kpi small { color:var(--mute); }
-  ol.rank { margin:0; padding:0; list-style:none; }
-  ol.rank li { display:flex; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); cursor:pointer; }
-  ol.rank li:hover { color:var(--accent); }
-  ol.rank .p { margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums; }
-  ol.rank .i { color:var(--mute); width:18px; }
-  .bar { display:flex; align-items:center; gap:8px; margin:4px 0; }
-  .bar span:first-child { width:130px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .bar .b { height:8px; border-radius:4px; background:var(--accent-hi); }
-  #shop { display:none; position:absolute; right:372px; bottom:96px; z-index:7; width:min(360px, calc(100% - 40px)); max-height:calc(100% - 170px); overflow-y:auto;
-    background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px rgba(15,23,42,.14); padding:16px 18px; }
-  #shop.on { display:block; } body.nr #shop { right:16px; }
-  #shop .skpis { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 6px; }
-  #shop .skpi { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 11px; }
-  #shop .skpi small { display:block; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); }
-  #shop .skpi b { display:block; font-size:18px; font-weight:700; margin:2px 0; font-variant-numeric:tabular-nums; color:var(--text); }
-  #shop .skpi span { font-size:11px; font-weight:600; }
-  #shop .skpi span.d { color:#059669; } #shop .skpi span.u { color:#e11d48; } #shop .skpi span.m { color:var(--mute); }
-  #shop .sdlt { font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; }
-  #shop .sdlt.d { color:#059669; } #shop .sdlt.u { color:#e11d48; }
-  @media (max-width:1100px) { #shop { right:16px; bottom:92px; width:min(350px, calc(100% - 32px)); } }
-  .close { float:right; background:none; border:0; color:var(--mute); cursor:pointer; font-size:16px; }
-  table { width:100%; border-collapse:collapse; } td { padding:3px 0; border-bottom:1px solid var(--line); } td.r { text-align:right; font-variant-numeric:tabular-nums; }
-  .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:600; color:#fff; }
-  .note { color:var(--mute); font-size:12px; }
-  .maplibregl-popup-content { background:#fff; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; box-shadow:0 4px 16px rgba(20,30,50,.12); }
-  .maplibregl-popup-tip { display:none; }
-  body.nl { --lw:0px; } body.nr { --rw:0px; }
-  body.nl #v-map #left, body.nr #v-map #right { padding:0; border:0; overflow:hidden; }
-  body.nl #left, body.nr #right { padding:0; border:0; overflow:hidden; }
-  #topbar { position:absolute; top:16px; left:16px; right:56px; z-index:3; display:flex; gap:8px; align-items:flex-start; }
-  .btn { background:#fff; border:1px solid var(--line); border-radius:10px; height:38px; padding:0 12px; font:inherit; font-weight:600;
-         color:var(--text); cursor:pointer; box-shadow:0 4px 16px rgba(20,30,50,.08); white-space:nowrap; }
-  .btn:hover { border-color:var(--accent); } .btn.primary { background:#0d9488; border-color:#0d9488; color:#fff; } .btn.primary:hover { background:#0f766e; border-color:#0f766e; }
-  #search { position:relative; flex:1; max-width:420px; }
-  #search input { width:100%; height:38px; border:1px solid var(--line); border-radius:999px; padding:0 14px 0 36px; font:inherit;
-                  box-shadow:0 4px 16px rgba(20,30,50,.08); outline:none; }
-  #search input:focus { border-color:var(--accent); }
-  #search svg { position:absolute; left:12px; top:11px; }
-  #results { position:absolute; top:44px; left:0; right:0; max-height:300px; overflow-y:auto; display:none; }
-  #results.on { display:block; }
-  #results div { padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--line); } #results div:hover { background:var(--accent-soft); }
-  #results small { display:block; color:var(--mute); }
-  #legend { top:64px !important; } #layers { top:64px !important; }
-  .tabs { display:flex; gap:4px; margin-bottom:12px; }
-  .tabs button { flex:1; }
-  .dec { border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; }
-  .dec .q { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); font-weight:700; }
-  .dec .a { font-size:15px; font-weight:700; margin:4px 0; }
-  .dec .why { color:var(--mute); }
-  .dec ul { margin:6px 0 0; padding-left:18px; } .dec li { margin:2px 0; } .dec li.go { cursor:pointer; } .dec li.go:hover { color:var(--accent); }
-  .up { color:var(--premium); font-weight:600; } .down { color:var(--budget); font-weight:600; }
-  #help { position:fixed; inset:0; background:rgba(20,25,35,.45); z-index:10; display:none; align-items:center; justify-content:center; }
-  #help.on { display:flex; }
-  #help .card { max-width:560px; width:92%; padding:24px; max-height:90vh; overflow-y:auto; }
-  #help ol { padding-left:20px; } #help li { margin:10px 0; }
-  .side-x { float:right; background:none; border:0; color:var(--mute); cursor:pointer; font-size:18px; line-height:1; }
-  /* Small screens: sidebars float over the map as drawers instead of stacking below it */
-  @media (max-width:1100px) {
-    body { --nw:64px; } body #nav .lbl, body #nav .brand h1 { display:none; }
-    #v-map.on, body.nl #v-map.on, body.nr #v-map.on { grid-template-columns:1fr; }
-    #left, #right { position:fixed; top:0; bottom:0; z-index:6; width:min(320px, 88vw); box-shadow:0 8px 32px rgba(20,30,50,.18);
-                    transition:transform .25s; padding:20px !important; overflow-y:auto !important; }
-    #left { left:64px; border-right:1px solid var(--line) !important; } #right { right:0; border-left:1px solid var(--line) !important; }
-    body.nl #left { transform:translateX(-105%); } body.nr #right { transform:translateX(105%); }
-    #map { grid-column:1; }
-    #topbar .btn span { display:none; }
-  }
-  /* ---- map page: full-bleed map, floating cards ---- */
-  #v-map.on { display:block !important; position:relative; }
-  #v-map #map { position:absolute; inset:0; }
-  #v-map #left, #v-map #right { position:absolute; z-index:5; background:rgba(255,255,255,.97); backdrop-filter:blur(6px);
-    border:1px solid rgba(16,24,40,.06) !important; border-radius:16px; box-shadow:0 12px 32px rgba(16,24,40,.12);
-    overflow-y:auto !important; padding:18px !important; transition:transform .25s, opacity .25s; }
-  #v-map #left { top:64px; left:16px; width:280px; max-height:calc(100% - 160px); }
-  #v-map #right { top:16px; right:16px; bottom:16px; width:340px; }
-  body.nl #v-map #left { transform:translateX(-24px); opacity:0; pointer-events:none; }
-  body.nr #v-map #right { transform:translateX(24px); opacity:0; pointer-events:none; }
-  #topbar { right:372px; } body.nr #topbar { right:16px; }
-  #timebar { right:372px !important; border:0 !important; box-shadow:0 12px 32px rgba(16,24,40,.12) !important; border-radius:14px !important; }
-  body.nr #timebar { right:16px !important; }
-  #legend { border:0 !important; box-shadow:0 12px 32px rgba(16,24,40,.12) !important; border-radius:14px !important; }
-  #layers { top:auto !important; bottom:96px; left:16px; right:auto; border:0; box-shadow:0 12px 32px rgba(16,24,40,.12); border-radius:14px; }
-  .maplibregl-ctrl-bottom-left { bottom:190px !important; left:6px; } .maplibregl-ctrl-group { border-radius:10px !important; box-shadow:0 6px 16px rgba(16,24,40,.12) !important; }
-  .btn { border-color:transparent; box-shadow:0 6px 18px rgba(16,24,40,.10); } #search input { border-color:transparent; box-shadow:0 6px 18px rgba(16,24,40,.10); }
-  .btn .cnt { display:inline-grid; place-items:center; min-width:18px; height:18px; border-radius:9px; background:var(--accent); color:#fff; font-size:11px; margin-left:6px; padding:0 5px; }
-  .kpi3 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .kpi3 > div { background:#f7f8fa; border-radius:12px; padding:12px; }
-  .kpi3 small { font-size:11px; color:var(--mute); font-weight:600; letter-spacing:.04em; text-transform:uppercase; display:block; }
-  .kpi3 b { display:block; font-size:22px; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
-  .delta { font-size:12px; font-weight:700; } .delta.d { color:#1e7b45; } .delta.u { color:#b42318; }
-  .ins { margin:14px 0; background:#f0fdfa; border:1px solid #99f6e4; border-radius:10px; padding:11px 12px; display:flex; gap:10px; font-size:12.5px; line-height:1.45; color:#134e4a; }
-  .ins svg { color:#0f766e; margin-top:1px; } .ins b.t { display:block; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#0f766e; margin-bottom:2px; }
-  .segt { display:flex; background:#f2f4f7; border-radius:10px; padding:3px; margin:6px 0 10px; }
-  .segt button { flex:1; border:0; background:none; padding:7px 4px; border-radius:8px; font:inherit; font-size:12px; font-weight:600; color:var(--mute); cursor:pointer; }
-  .segt button.on { background:#fff; color:var(--text); box-shadow:0 1px 3px rgba(16,24,40,.12); }
-  .tabp { display:none; } .tabp.on { display:block; }
-  @media (max-width:1100px) { #v-map #left { left:16px; } #v-map #right { width:min(340px, calc(100% - 32px)); } #topbar, #timebar { right:16px !important; } }
-  .dlab { background:#fff; border-radius:10px; padding:6px 10px; box-shadow:0 4px 14px rgba(16,24,40,.16); text-align:center; cursor:pointer; line-height:1.25; white-space:nowrap; }
-  .dlab b { display:block; font-size:12px; } .dlab span { font-size:12px; font-weight:700; color:#344054; } .dlab i { color:#1e7b45; font-style:normal; }
-  .dlab:hover { box-shadow:0 6px 18px rgba(16,24,40,.24); }
-  .maplibregl-marker:has(.callout) { z-index:4; }
-  .callout { display:flex; gap:8px; align-items:center; background:#fff; border-radius:12px; padding:8px 12px 8px 8px; box-shadow:0 6px 20px rgba(16,24,40,.2); cursor:pointer; white-space:nowrap; }
-  .callout b { display:block; font-size:13px; } .callout span { font-size:12px; font-weight:700; } .callout i { color:#1e7b45; font-style:normal; font-weight:600; }
-  .segt.sm { margin:0 0 8px; width:max-content; } .segt.sm button { padding:5px 12px; flex:none; }
-  ol.rank .p small { display:block; text-align:right; font-size:11px; font-weight:700; } ol.rank .p small.d { color:#1e7b45; } ol.rank .p small.u { color:#b42318; }
-  .cmp { display:inline-block; font-size:10px; font-weight:700; border-radius:6px; padding:0 5px; margin-left:4px; vertical-align:1px; }
-  .cmp.full { background:#e9f8ef; color:#1e7b45; } .cmp.part { background:#fff4e5; color:#b54708; }
-  .range { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:var(--mute); }
-  .range b { font-size:13px; } .range i { font-style:normal; display:block; font-size:11px; }
-  .range .bar2 { flex:1; height:6px; border-radius:3px; background:linear-gradient(90deg,#6fb26a,#f4d27a,#ea7a5c); position:relative; }
-  .cmpbtn { width:100%; margin-top:12px; box-shadow:none; border:1px dashed var(--line); } .cmpbtn.on { border-color:var(--accent); color:#b86e00; background:var(--accent-soft); }
-  #cmpcard { display:none; position:absolute; left:16px; bottom:96px; z-index:6; width:min(420px, calc(100% - 400px)); min-width:300px;
-    background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px rgba(15,23,42,.14); padding:14px 16px; }
-  #cmpcard.on { display:block; } body.nr #cmpcard { width:min(420px, calc(100% - 32px)); }
-  .cmpt td, .cmpt th { padding:6px 8px; text-align:left; font-size:13px; border-bottom:1px solid var(--line); vertical-align:top; }
-  .cmpt th { font-size:12px; cursor:pointer; } .cmpt th:hover { color:#b86e00; } .cmpt td.win { color:#1e7b45; font-weight:800; background:#f1faf4; }
-</style>
+<meta name="description" content="Compare the price of nine café ingredients across 169 Penang shops, using official KPDN PriceCatcher data from 2023 to 2026.">
+<meta name="theme-color" content="#0c3a31">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 32 28'%3E%3Cpath d='M2 0h20a2 2 0 0 1 2 2v17a2 2 0 0 1-2 2h-5.5L12 28l-4.5-7H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2z' fill='%23ffd43a'/%3E%3Cpath d='M16.5 7.2a5.5 5.5 0 1 0 0 6.6' fill='none' stroke='%230c3a31' stroke-width='3.2'/%3E%3C/svg%3E">
+<!-- The web font loads without blocking the page; a condensed system face stands in until (or if never) it arrives -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..100,400..700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/map.css">
+<script type="module" src="js/main.js"></script>
 </head>
 <body>
-<nav id="nav">
-  <div class="brand"><svg width="28" height="28" viewBox="0 0 30 30"><circle cx="15" cy="15" r="10.5" fill="none" stroke="#0d9488" stroke-width="2.5"/><circle cx="15" cy="15" r="3.5" fill="#0f172a"/><path d="M15 2v5M15 23v5M2 15h5M23 15h5" stroke="#64748b" stroke-width="2" stroke-linecap="round"/></svg><h1><b>Capen<span>GIS</span></b></h1></div>
-  <a data-v="home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span class="lbl">Executive overview</span></a>
-  <a data-v="plan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg><span class="lbl">Shopping planner</span></a>
-  <a data-v="map"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span class="lbl">Price map</span></a>
-  <a data-v="trend"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span class="lbl">Trends &amp; festivals</span></a>
-  <a data-v="rank"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Supplier ranking</span></a>
-  <a data-v="about"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span class="lbl">Data &amp; method</span></a>
-  <div class="grow"></div>
-  <a onclick="help(true)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><span class="lbl">How to read</span></a>
-  <a class="col" onclick="document.body.classList.toggle('nc'); setTimeout(() => map.resize(), 280)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span class="lbl">Collapse menu</span></a>
-</nav>
-<main>
-<div id="v-map" class="view">
-<aside id="left">
-  <h2 style="margin-top:0">Filters<button class="side-x" title="Close filters" onclick="side('nl')"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></h2>
-  <p class="sub">169 Penang shops · 2023–2026 (KPDN)</p>
+<svg hidden aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 20V4M3 20h18M7.5 16v-4M12 16V7M16.5 16v-6"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><path d="M5 3h14v18l-2.5-1.8L14 21l-2-1.8L10 21l-2.5-1.8L5 21zM9 8h6M9 12h6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 16 5.5-5.5 4 4L21 6M15.5 6H21v5.5"/></symbol>
+  <symbol id="i-rank" viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16.5V11M12 7.8v.1"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-extent" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
 
-  <h2>Colour shops by</h2>
-  <div class="seg" id="mode"><button data-m="tier" class="on">Price tier</button><button data-m="item">Item price</button></div>
+<header id="bar">
+  <a href="#home" class="brand" translate="no"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M2 0h20a2 2 0 0 1 2 2v17a2 2 0 0 1-2 2h-5.5L12 28l-4.5-7H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2z" fill="#ffd43a"/><path d="M16.5 7.2a5.5 5.5 0 1 0 0 6.6" fill="none" stroke="#0c3a31" stroke-width="3.2"/></svg>Capen GIS</a>
+  <nav id="nav" aria-label="Main">
+    <a href="#home" data-v="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Overview</a>
+    <a href="#plan" data-v="plan"><svg class="i" aria-hidden="true"><use href="#i-plan"/></svg><span class="long">Shopping planner</span><span class="short">Planner</span></a>
+    <a href="#map" data-v="map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span class="long">Price map</span><span class="short">Map</span></a>
+    <a href="#trend" data-v="trend"><svg class="i" aria-hidden="true"><use href="#i-trend"/></svg><span class="long">Trends &amp; festivals</span><span class="short">Trends</span></a>
+    <a href="#rank" data-v="rank"><svg class="i" aria-hidden="true"><use href="#i-rank"/></svg><span class="long">Supplier ranking</span><span class="short">Ranking</span></a>
+    <a href="#about" data-v="about" class="only-wide">Data &amp; method</a>
+    <span id="nav-mark" aria-hidden="true"></span>
+  </nav>
+  <a href="#about" data-v="about" class="icon-btn only-phone" aria-label="Data and method"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg></a>
+</header>
 
-  <h2>Ingredient</h2>
-  <select id="item"></select>
+<main id="main" tabindex="-1">
+<div id="status" class="status" role="status">Loading prices…</div>
 
-  <h2>Price tier (K-means)</h2><div id="f-tier"></div>
-  <h2>Shop type</h2><div id="f-type"></div>
-  <h2>District</h2><div id="f-district"></div>
-  <p class="note" style="margin-top:16px">Locations geocoded via OpenStreetMap (approx. if unmatched).</p>
-</aside>
-
-<div id="map">
-  <div id="topbar">
-    <button class="btn" id="tg-left" title="Show or hide filters" onclick="side('nl')"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<span class="cnt" id="f-cnt" style="display:none"></span></button>
-    <div id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="q" placeholder="Search shop, area or district (e.g. Lotus Sungai Dua)" autocomplete="off"><div id="results" class="card"></div></div>
-    <button class="btn" id="near" title="Rank the cheapest shops near you"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Near me</button>
-    <button class="btn" onclick="help(true)">? How to read</button>
-    <button class="btn primary" id="tg-right" title="Show or hide insights" onclick="side('nr')"><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Executive Insights <span class="cnt" style="background:rgba(255,255,255,.22);color:#fff;margin-left:4px">2</span></button>
-  </div>
-  <div id="legend"></div>
-  <div id="cmpcard"></div>
-  <section id="shop"></section>
-  <div id="layers" class="card"><b>Layers</b><label class="chk"><input type="checkbox" id="ly-d" checked>District fill</label><label class="chk"><input type="checkbox" id="ly-s" checked>Shops</label></div>
-  <div id="timebar"><button id="play" title="Play"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v14l11-7z" fill="currentColor"/></svg></button><div style="flex:1;display:flex;flex-direction:column;gap:3px"><input id="slider" type="range" min="0" step="1" style="width:100%"><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mute);padding:0 2px;user-select:none"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div></div><span id="month"></span></div>
-</div>
-
-<aside id="right">
-  <button class="side-x" title="Close panel" onclick="side('nr')"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
-  <section id="overview">
-    <h2 style="margin-top:0">Café Cost Index</h2>
-    <div class="kpi3"><div><small>Basket cost</small><b id="k-cci">–</b><span class="delta" id="k-delta"></span><div class="note" id="k-mon"></div></div>
-      <div><small>Shops shown</small><b id="k-n">–</b><div class="note">filtered</div></div></div>
-    <div class="range" id="k-range" style="opacity:.85;margin-top:6px"></div>
-    <div class="ins" style="margin:10px 0;padding:9px 11px;font-size:12px"><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><div><b class="t">Best value</b><span id="k-ins"></span></div></div>
-    <div class="segt" id="rtabs"><button data-t="cheap" class="on">Cheapest</button><button data-t="type">By shop type</button><button data-t="dist">By district</button></div>
-    <div class="tabp on" id="tp-cheap"><div class="segt sm" id="rmode"><button data-m="item" class="on">Per item</button><button data-m="basket">Basket total</button></div><div class="note" id="rank-title" style="margin-bottom:4px"></div><ol class="rank" id="rank"></ol></div>
-    <div class="tabp" id="tp-type"><div class="note" style="margin-bottom:6px">Basket of 8 ingredients, last 6 months</div><div id="by-type"></div></div>
-    <div class="tabp" id="tp-dist"><div class="note" style="margin-bottom:6px">Basket of 8 ingredients, last 6 months</div><div id="by-district"></div></div>
-    <div id="trend" style="display:none"></div>
-  </section>
-</aside>
-</div>
-
-<div id="v-home" class="view page">
-  <div class="phead"><div><div class="eyebrow"><i></i>Data snapshot: <span class="snap"></span> · <b class="itm"></b></div><h1>Executive overview</h1></div><div class="grow"></div><select class="item-sel"></select></div>
-  <div class="take"><div class="ic"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></div><div class="grow"><div class="lab">Key takeaway <span>Actionable</span></div><p id="h-take"></p></div>
-    <button class="btn" onclick="location.hash='rank'">Calculate savings<svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-  <div class="kpis" id="h-kpi"></div>
-  <div class="cards2">
-    <div class="card2"><div class="hd"><div class="grow"><h3>Basket cost by district</h3><div class="sub2">One of each of 8 ingredients, last 6 months · click a district to see it on the map</div></div><span class="pill">Interactive</span></div><div id="h-dist"></div></div>
-    <div class="card2"><h3>Shop price tiers (K-means)</h3><div class="sub2">169 tracked Penang shops, grouped by how their prices compare with the Penang median</div><div id="h-tier"></div></div>
-  </div>
-  <div class="cards2">
-    <div class="card2"><h3>Basket cost by shop type</h3><div class="sub2">Same basket, last 6 months</div><div id="h-type"></div></div>
-    <div class="card2"><div class="hd"><div class="grow"><h3>Top 5 cheapest suppliers</h3><div class="sub2"><span class="itm"></span> · latest recorded price</div></div><a class="note" style="cursor:pointer;font-weight:700" onclick="location.hash='rank'">View all 10</a></div><div id="h-top"></div></div>
-  </div>
-  <div class="sect"><h2>What to do</h2></div>
-  <div class="acts" id="dec"></div>
-  <p class="note" style="text-align:center;margin-top:20px">Capen · Source: KPDN PriceCatcher, Penang (2023–2026) · 169 tracked shops · CPC351 Group 24</p>
-</div>
-
-<div id="v-plan" class="view page"><h1>Shopping planner</h1>
-  <p class="sub">Tick what you need to buy. The planner finds the cheapest shop for each item and the cheapest single shop that has everything, from the latest recorded prices.</p>
-  <div class="plan">
-    <div class="panel">
-      <h3>1 · What do you need?</h3>
-      <div class="chips" id="pl-items"></div>
-      <div class="row2"><button class="btn" id="pl-all" style="height:30px">Select all</button><button class="btn" id="pl-none" style="height:30px">Clear</button></div>
-      <h3 style="margin-top:16px">2 · Where?</h3>
-      <button class="btn" id="pl-loc" style="width:100%"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Use my location</button>
-      <div class="row2" id="pl-dist-row" style="display:none"><label class="note" style="flex:1">Within <b id="pl-km-v">10</b> km<input type="range" id="pl-km" min="1" max="40" value="10" style="width:100%;accent-color:var(--accent)"></label></div>
-      <div class="row2"><select id="pl-district"><option value="">All districts</option></select><select id="pl-type"><option value="">All shop types</option></select></div>
-      <h3 style="margin-top:16px">3 · How recent?</h3>
-      <select id="pl-recent"><option value="1">Priced in the last month</option><option value="3" selected>Priced in the last 3 months</option><option value="6">Priced in the last 6 months</option></select>
-      <p class="note" style="margin-top:12px">Prices are shelf prices recorded by KPDN up to Dec 2026. Check the shop before a big purchase.</p>
+<!-- ================= Overview ================= -->
+<section id="v-home" class="view" data-title="Overview">
+  <div class="hero"><div class="wrap">
+    <div class="hero-top">
+      <h1 id="h-title"></h1>
+      <div class="hero-side"><p id="h-sub"></p>
+        <div class="row"><a class="btn light" href="#plan">Plan my shopping</a><a class="btn ghost" href="#map">Open the price map</a></div></div>
     </div>
-    <div id="pl-out"></div>
+    <div id="h-rail"></div>
+    <p class="hero-note">Cost of one each of 8 ingredients at each type of shop, over the last 6 months, in RM.</p>
   </div></div>
 
+  <div class="wrap">
+    <section class="block" aria-labelledby="h-item-t">
+      <div class="block-head"><h2 id="h-item-t"><label for="h-pick">Cheapest shops for</label> <select id="h-pick" class="item-sel pick-big"></select></h2><p id="h-item"></p></div>
+      <div class="split-item">
+        <figure><div id="h-pile"></div><figcaption class="note" id="h-pile-note"></figcaption></figure>
+        <div><div id="h-top"></div><a class="btn more" href="#rank">See the top 10 and your savings</a></div>
+      </div>
+    </section>
 
-<div id="v-trend" class="view page"><div class="phead"><div><div class="eyebrow"><i></i>Jan 2023 – <span class="snap"></span></div><h1>Trends &amp; festivals</h1></div></div>
-  <p class="sub">How ingredient prices moved from 2023 to 2026, and whether they rise before festivals. Lines show the Penang median price each month.</p>
-  <div class="sect"><h2>Before festivals</h2></div>
-  <p class="note" style="margin:-4px 0 12px">Prices in the 21 days before each festival vs all other days (regression on log price, controlling for item, trend, shop type and district; shop-clustered standard errors).</p>
-  <div class="acts" id="fest" style="margin-bottom:10px"></div>
-  <div class="sect"><h2>Price over time</h2></div>
-  <div class="panel" style="margin-bottom:14px"><h3>Café Cost Index: one of each of 8 ingredients</h3><div id="cci-chart"></div></div>
-  <div class="grid2" id="item-charts"></div></div>
+    <section class="block split-map" aria-labelledby="h-dist-t">
+      <div id="h-penang"></div>
+      <div><div class="block-head"><h2 id="h-dist-t"></h2><p id="h-dist-p"></p></div>
+        <div id="h-dist"></div><p class="note">Select a district to see its shops on the map.</p></div>
+    </section>
 
-<div id="v-rank" class="view page">
-  <div class="phead"><div><div class="eyebrow"><i></i>Data snapshot: <span class="snap"></span> · <b class="itm"></b></div><h1>Supplier ranking &amp; savings</h1></div><div class="grow"></div><select class="item-sel"></select></div>
-  <div class="card2" style="margin-bottom:14px"><h3 style="display:flex;gap:8px;align-items:center"><span class="bdg2"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4"/></svg></span>Procurement savings calculator</h3>
-    <div class="calc"><div><p class="note" id="c-txt" style="margin:6px 0 14px"></p>
-      <div style="display:flex;justify-content:space-between;align-items:center"><small class="note" style="font-weight:700;letter-spacing:.06em">WEEKLY VOLUME</small><span class="pillv" id="c-vol"></span></div>
-      <input type="range" id="c-range" min="1" max="150" value="25" style="width:100%;accent-color:#d97706;margin-top:8px"></div>
-      <div class="out m"><small>Est. monthly savings</small><b id="c-m"></b><span class="note" id="c-unit"></span></div>
-      <div class="out y"><small>Est. annual savings</small><b id="c-y"></b><span style="font-size:12px;opacity:.7">52-week projection</span></div></div></div>
-  <div class="card2" style="margin-bottom:14px"><div class="hd"><div class="grow"><h3>Top 10 cheapest · <span class="itm"></span></h3><div class="sub2">Latest price in the last 3 months, benchmarked against the Penang median (<span id="s-med"></span>)</div></div>
-    <input id="q3" placeholder="Search supplier or district…" style="height:36px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;width:240px"></div>
-    <table class="list" id="sup-table" style="width:100%"></table></div>
-  <h3 style="margin:22px 0 4px">Overall basket ranking (all 9 ingredients)</h3>
-  <p class="sub">The 105 shops that sell enough of the ingredients to compare, from cheapest to dearest (K-means price tiers).
-    "vs median" compares the shop's prices with a typical Penang shop for the same items. Click a row to see it on the map.</p>
-  <div id="search2" style="margin-bottom:12px;max-width:420px"><input id="q2" placeholder="Filter by name, district or shop type" style="width:100%;height:38px;border:1px solid var(--line);border-radius:999px;padding:0 14px;font:inherit"></div>
-  <table class="list" id="rank-table"></table></div>
-
-
-<div id="v-about" class="view page">
-  <h1>Data &amp; method</h1>
-  <p class="sub">Sources, statistical models, and methodology behind CapenGIS Penang price intelligence</p>
-  <div class="about-kpis">
-    <div class="about-kpi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>125,327 Records</div>
-    <div class="about-kpi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5M4 9v10h16V9M9 19v-6h6v6"/></svg>169 Shops</div>
-    <div class="about-kpi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>5 Districts</div>
-    <div class="about-kpi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Jan 2023 – Dec 2026</div>
+    <section class="block" aria-labelledby="h-tier-t">
+      <div class="block-head"><h2 id="h-tier-t">Three price tiers among 105 shops</h2><p>K-means clustering groups shops by how their prices compare with the Penang median, item by item. Each dot is one shop, placed by its average across items.</p></div>
+      <div id="h-tier"></div><dl class="tiers" id="h-tiers"></dl>
+    </section>
   </div>
-  <div class="grid3">
-    <div class="acard">
-      <div class="ahd"><span>Data Source &amp; Basket</span><span class="abdg">Data Source</span></div>
-      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>Data: PriceCatcher by KPDN</h3>
-      <span class="atag">CC BY 4.0 · data.gov.my</span>
-      <p>PriceCatcher by KPDN (Ministry of Domestic Trade and Cost of Living). Each record captures the price of one item at one shop on one day. Penang subset spans Jan 2023 to Dec 2026.</p>
-      <div class="sublab">9 Basket Items Tracked</div>
-      <div class="apills">
-        <span class="apill">Sugar</span><span class="apill">Wheat flour</span><span class="apill">Eggs</span><span class="apill">Sweetened creamer</span><span class="apill">Margarine</span><span class="apill">Milo</span><span class="apill">Fresh milk</span><span class="apill">Tea bags</span><span class="apill">Nescafe</span>
+
+  <section class="band" aria-labelledby="h-do-t"><div class="wrap">
+    <h2 id="h-do-t">What a café owner can do with this</h2>
+    <div class="advice" id="advice"></div>
+  </div></section>
+  <footer class="foot"><div class="wrap"><span>Source: KPDN PriceCatcher, Penang, 2023 to 2026</span><span>CPC351 Group 24, Universiti Sains Malaysia</span><a href="#about">Data and method</a></div></footer>
+</section>
+
+<!-- ================= Planner ================= -->
+<section id="v-plan" class="view page" data-title="Shopping planner"><div class="wrap">
+  <header class="page-head quiet"><h1>Plan a shopping trip</h1><p>Choose what you need. You get the cheapest single shop that has everything, and the cheapest shop for each item.</p></header>
+  <div class="plan">
+    <form id="pl-form">
+      <fieldset><legend class="sr">What do you need?</legend>
+        <div class="list-hd"><h2>Your list</h2><button type="button" class="link" id="pl-all">Add all</button><button type="button" class="link" id="pl-none">Clear</button></div>
+        <div id="pl-items"></div>
+      </fieldset>
+      <fieldset class="where"><legend class="sr">Where and how recent</legend>
+        <label>District<select id="pl-district"><option value="">All districts</option></select></label>
+        <label>Shop type<select id="pl-type"><option value="">All shop types</option></select></label>
+        <label class="full">Price recorded in<select id="pl-recent"><option value="1">the last month</option><option value="3" selected>the last 3 months</option><option value="6">the last 6 months</option></select></label>
+        <button type="button" class="btn wide full" id="pl-loc"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>Only shops near me</span></button>
+        <label id="pl-dist-row" class="full" hidden>Within <b id="pl-km-v">10</b> km<input type="range" id="pl-km" min="1" max="40" value="10"></label>
+        <p class="note full" id="pl-loc-msg" role="status"></p>
+        <p class="note full">Shelf prices recorded by KPDN up to <span class="snap"></span>. Check with the shop before a big purchase.</p>
+      </fieldset>
+    </form>
+    <div id="pl-out"></div>
+  </div>
+  </div><button type="button" class="plan-bar" id="pl-bar"></button>
+  <p class="sr" id="pl-say" role="status"></p>
+</section>
+
+<!-- ================= Map ================= -->
+<section id="v-map" class="view" data-title="Price map" aria-label="Price map">
+  <h1 class="sr">Price map</h1>
+  <div id="side">
+    <div id="side-hd">
+      <div id="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search shop, street or area" aria-label="Search shop, street, area or district" autocomplete="off" spellcheck="false"><div id="results"></div></div>
+      <div class="tools">
+        <button type="button" class="btn" data-panel="filters" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>Filters<span class="cnt" id="f-cnt" hidden></span></button>
+        <button type="button" class="btn" id="near"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Near me</button>
+        <button type="button" class="btn only-sheet" data-panel="insights" aria-expanded="false">Prices</button>
+        <button type="button" class="btn only-sheet" data-panel="legend" aria-expanded="false">Legend</button>
       </div>
     </div>
-    <div class="acard">
-      <div class="ahd"><span>Where to Buy: K-Means Clustering</span></div>
-      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 11l8-4M8 13l8 4"/></svg>Where to buy: K-means Clustering</h3>
-      <span class="atag">k = 3 Tiers (Elbow &amp; Silhouette Methods)</span>
-      <p>Each shop's price per item is divided by the Penang median for that item, then shops are grouped into 3 tiers:</p>
-      <div class="tiers">
-        <span class="tier b"><i></i>Budget</span>
-        <span class="tier m"><i></i>Mid-range</span>
-        <span class="tier p"><i></i>Premium</span>
+    <div id="side-body">
+      <div id="insights" class="pane" role="region" aria-label="Prices">
+        <div class="pane-hd only-sheet"><h2>Prices</h2><button type="button" class="icon-btn" data-close="insights" aria-label="Close prices"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+        <label class="field">Ingredient<select id="item" class="item-sel"></select></label>
+        <div class="field" id="mode" role="group" aria-label="Colour shops by"><span>Colour shops by</span><div class="seg"><button type="button" data-m="tier">Price tier</button><button type="button" data-m="item">This item’s price</button></div></div>
+        <div class="seg tabs" id="rtabs" role="group" aria-label="Price lists"><button type="button" data-t="cheap" class="on" aria-pressed="true">Cheapest shops</button><button type="button" data-t="basket" aria-pressed="false">Basket cost</button></div>
+        <div id="tp-cheap"><p class="note" id="rank-title"></p><ol class="rank" id="rank"></ol></div>
+        <div id="tp-basket" hidden><div id="k-cci"></div><h3>By shop type</h3><div id="by-type"></div><h3>By district</h3><div id="by-district"></div><p class="note">Last 6 months.</p></div>
       </div>
-      <div class="anote"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Shops with fewer than 6 of 9 basket items are unranked.</span></div>
-    </div>
-    <div class="acard">
-      <div class="ahd"><span>When Prices Rise: Regression Model</span></div>
-      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>When prices rise: Regression</h3>
-      <p>Linear regression on log(price) incorporating item, time trend, shop type, district, and festival windows.</p>
-      <div class="mape">
-        <div>
-          <div class="mlab">Shop's Own Last Price<small>(MAPE: 6.9%)</small></div>
-          <div class="mbar"><div class="mtrack"><div class="mfill best" style="width:62%"></div></div><span class="mval">6.9%</span></div>
-        </div>
-        <div>
-          <div class="mlab">Regression Model<small>(MAPE: 9.4%)</small></div>
-          <div class="mbar"><div class="mtrack"><div class="mfill" style="width:85%"></div></div><span class="mval">9.4%</span></div>
-        </div>
+      <div id="filters" class="pane" role="region" aria-label="Filters">
+        <div class="pane-hd"><h2>Filters</h2><button type="button" class="link" id="f-reset">Reset</button><button type="button" class="icon-btn" data-close="filters" aria-label="Close filters"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+        <h3>Price tier</h3><div id="f-tier"></div><h3>Shop type</h3><div id="f-type"></div><h3>District</h3><div id="f-district"></div>
+        <button type="button" class="btn primary wide" data-close="filters" id="f-done"></button>
       </div>
-      <div class="anote"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>Used for explanation, not forecasting (last price beats model on 2026 data).</span></div>
-    </div>
-    <div class="acard">
-      <div class="ahd"><span>Geospatial &amp; Mapping</span></div>
-      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Map &amp; Geocoding</h3>
-      <span class="atag">geoBoundaries (CC BY 4.0)</span>
-      <p>Shop locations derived via geocoding PriceCatcher addresses with OpenStreetMap Nominatim, with hand-checked fixes for specific stores. Missing exact coordinates are placed near district centers and flagged as approximate.</p>
-    </div>
-    <div class="acard warn">
-      <div class="ahd"><span>Data Limitations &amp; Notes</span></div>
-      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Limitations</h3>
-      <ul>
-        <li>Surveyed shelf prices at retail shops, not wholesale.</li>
-        <li>Irregular pricing frequency (not priced daily).</li>
-        <li>Staggered item start dates: Fresh milk (2024), Milo (July 2025).</li>
-        <li>Festival effects represent associations, not direct causation.</li>
-      </ul>
-    </div>
-    <div class="acard">
-      <div class="ahd"><span>Team &amp; Project</span></div>
-      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Team — CPC351 Group 24</h3>
-      <p style="color:var(--mute);margin-top:-6px">Universiti Sains Malaysia</p>
-      <div class="team-grid">
-        <div class="tmem lead"><span class="av">FK</span><div><b>Fatra Al Khawarizmi</b><small>Lead</small></div></div>
-        <div class="tmem"><span class="av">GM</span><div><b>Guillofrand Mouassami</b></div></div>
-        <div class="tmem"><span class="av">MS</span><div><b>Mahmood-Ul-Hasan Shah</b></div></div>
-        <div class="tmem"><span class="av">JH</span><div><b>Jihan Aqilah Hartono</b></div></div>
-      </div>
+      <div id="shop" class="pane" role="region" aria-label="Shop details"></div>
     </div>
   </div>
-</div>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="map-msg" role="status">Loading map…</div>
+    <div id="legend" role="region" aria-label="Legend">
+      <div class="pane-hd only-sheet"><h2>Legend</h2><button type="button" class="icon-btn" data-close="legend" aria-label="Close legend"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <label class="chk"><input type="checkbox" id="ly-s" checked><b>Shops</b></label><div id="lg-shops"></div><div class="precision"><span><i class="m-exact"></i>Exact address</span><span><i class="m-about"></i>Approximate</span></div>
+      <label class="chk"><input type="checkbox" id="ly-d" checked><b>Districts</b></label><div id="lg-districts"></div>
+      <button type="button" class="link plain" data-help>How to read the map</button>
+    </div>
+    <div id="cmpcard" hidden></div>
+    <div id="timebar"><button type="button" id="play" aria-label="Play months"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+      <div class="track"><svg id="t-spark" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-hidden="true"><path/></svg><input id="slider" type="range" min="0" step="1" aria-label="Month"><div id="years" aria-hidden="true"></div></div>
+      <output id="month" for="slider"></output></div>
+  </div>
+</section>
+
+<!-- ================= Trends ================= -->
+<section id="v-trend" class="view page" data-title="Trends and festivals"><div class="wrap">
+  <header class="page-head"><h1 id="t-title"></h1><p>Prices in the 21 days before each festival, compared with all other days from 2023 to 2025.</p></header>
+  <div class="split-fest"><div id="fest"></div>
+    <div class="reading"><p id="t-dee"></p><p id="t-other"></p><p class="note">From a linear regression on log price that controls for item, yearly trend, shop type and district. The dot is the estimate and the pale bar its 95% confidence interval, with standard errors clustered by shop. A bar that touches zero means no clear effect. These are associations, not proof of cause.</p></div></div>
+
+  <section class="block"><div class="block-head"><h2 id="t-cci"></h2><p>Café Cost Index: one each of 8 ingredients at Penang median prices, in RM. It starts in January 2024, when fresh milk was first recorded. A gap means an ingredient had no recorded price that month.</p></div>
+    <div id="cci-chart"></div></section>
+
+  <section class="block"><div class="block-head"><h2 id="t-rates"></h2><p>Yearly rate of change for each ingredient, 2023 to 2025, from the same regression. Pale bars are 95% confidence intervals.</p></div>
+    <div id="rates"></div></section>
+
+  <section class="block"><div class="block-head"><h2>Month by month, ingredient by ingredient</h2><p>Penang median price in RM. Point at a chart, touch it, or use the arrow keys to read a month. Each chart has its own scale.</p></div>
+    <div class="charts" id="item-charts"></div></section>
+  </div><footer class="foot"><div class="wrap"><span>Source: KPDN PriceCatcher, Penang, 2023 to 2026</span><a href="#about/regression">How the regression works</a></div></footer>
+</section>
+
+<!-- ================= Ranking ================= -->
+<section id="v-rank" class="view page" data-title="Supplier ranking"><div class="wrap">
+  <header class="page-head"><h1>What the cheapest supplier saves you</h1></header>
+  <div class="calc">
+    <div class="calc-in"><p class="sentence"><label for="c-item">I buy</label> <select id="c-item" class="item-sel"></select></p>
+      <label for="c-range" class="vol"><b id="c-vol"></b> a week</label><input type="range" id="c-range" min="1" max="150" value="25">
+      <p id="c-txt"></p></div>
+    <div class="calc-out"><div><span>Saved in a month</span><b id="c-m"></b></div><div><span>Saved in a year</span><b id="c-y"></b><small>if prices stay the same</small></div></div>
+  </div>
+
+  <section class="block"><div class="table-head"><div><h2>Cheapest for <span class="itm"></span></h2><p>Latest price recorded in the last 3 months, up to <span class="snap"></span>. The Penang median is <b id="s-med"></b>.</p></div>
+      <input id="q3" type="search" placeholder="Search supplier or district" aria-label="Search supplier or district" autocomplete="off" spellcheck="false"></div>
+    <table class="list stack priced" id="sup-table"></table></section>
+
+  <section class="block"><div class="table-head"><div><h2>All 105 ranked shops, across every ingredient</h2><p>Only shops that sell at least 6 of the 9 ingredients are ranked. Each one is compared with a typical Penang shop for the same items.</p></div>
+      <input id="q2" type="search" placeholder="Filter by name, district or type" aria-label="Filter shops by name, district or type" autocomplete="off" spellcheck="false"></div>
+    <div class="seg" id="r-tier" role="group" aria-label="Show tier"></div>
+    <table class="list stack" id="rank-table"></table>
+    <button type="button" class="btn wide" id="rank-more"></button></section>
+  </div><footer class="foot"><div class="wrap"><span>Source: KPDN PriceCatcher, Penang, 2023 to 2026</span><a href="#about/clustering">How shops are ranked</a></div></footer>
+</section>
+
+<!-- ================= Data & method ================= -->
+<section id="v-about" class="view page" data-title="Data and method"><div class="wrap">
+  <header class="page-head"><h1>Where the numbers come from, and how far to trust them</h1></header>
+  <div class="doc">
+    <nav class="toc" aria-label="On this page"><a href="#about/data">The data</a><a href="#about/cleaning">Cleaning</a><a href="#about/clustering">Problem 1: where to buy</a><a href="#about/regression">Problem 2: when prices rise</a><a href="#about/map">The map</a><a href="#about/limits">Limitations</a><a href="#about/team">Team and code</a></nav>
+    <div class="doc-body">
+      <section id="s-data"><h2>The data</h2>
+        <p>PriceCatcher is published by Malaysia’s Ministry of Domestic Trade and Cost of Living (KPDN). Each record is the price of one item at one shop on one day. It is open data on <a href="https://data.gov.my/data-catalogue/pricecatcher" target="_blank" rel="noopener">data.gov.my</a> under CC BY 4.0.</p>
+        <dl class="facts"><div><dt>Price records</dt><dd>125,327</dd></div><div><dt>Shops</dt><dd>169</dd></div><div><dt>Districts</dt><dd>5</dd></div><div><dt>Ingredients</dt><dd>9</dd></div><div><dt>Period</dt><dd>Jan 2023 to Dec 2026</dd></div></dl>
+        <p>The nine ingredients are sugar, wheat flour, eggs, sweetened creamer, margarine, Milo, fresh milk, tea bags and Nescafe. The basket used for the Café Cost Index leaves out Milo, which was first recorded in July 2025.</p></section>
+      <section id="s-cleaning"><h2>Cleaning</h2>
+        <p>There were no missing prices and no duplicate records. Any price below half or above twice the item’s overall median was treated as a typing error and removed: 12 records in total, such as RM 1,420.00 for a tray of 30 eggs.</p></section>
+      <section id="s-clustering"><h2>Problem 1: where to buy</h2>
+        <p><b>Method: K-means clustering.</b> Each shop’s price for an item is divided by the Penang median for that item, so 1.00 is a typical price. Only the last 6 months are used. Shops with similar price profiles are then grouped. Shops with fewer than 6 of the 9 ingredients are left out.</p>
+        <h3>Average price of each tier, against the median of 1.00</h3><table class="list grid-t" id="m-centres"></table>
+        <h3>Choosing the number of tiers</h3><p>Error within groups stops falling quickly after three, and three separates shops about as well as two. Three tiers also keep the expensive shops apart from the middle group.</p><div class="scroll-x" tabindex="0" role="region" aria-label="Choosing the number of tiers"><table class="list grid-t" id="m-k"></table></div>
+        <p id="m-stab"></p></section>
+      <section id="s-regression"><h2>Problem 2: when prices rise</h2>
+        <p><b>Method: linear regression on log price.</b> The model uses the item, its yearly trend, shop type, district and the 21 days before each festival. It was fitted on prices from 2023 to 2025 and tested on 2026. Standard errors are clustered by shop, because one shop’s prices are not independent of each other.</p>
+        <p id="m-r2"></p>
+        <h3>Average error on 2026 prices (MAPE)</h3><div class="mape" id="m-mape"></div>
+        <p>A shop’s own last price is the better forecast, so the model is used to explain prices and not to predict them.</p></section>
+      <section id="s-map"><h2>The map</h2>
+        <p>PriceCatcher gives each shop’s address but no coordinates, so each one was looked up in OpenStreetMap and checked against its address. 99 of the 169 are at their exact place: 88 where the shop or market itself is mapped, 11 where its building or house number is.</p>
+        <p>The other 70 are approximate, because only their street (32) or their estate or village (38) could be found. They are drawn with a dashed ring, and selecting one shows a circle that covers the area it can be in. Distances to them say “about”.</p>
+        <p>Every shop keeps the district KPDN lists for it, which the analysis uses. Nine shops near the line between Timur Laut and Barat Daya fall just across it on the map, because the mapped boundary differs from KPDN’s list.</p>
+        <p>The street map is OpenStreetMap data (ODbL), served by <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>. District lines on it also come from OpenStreetMap; the small overview map uses geoBoundaries (CC BY 4.0).</p></section>
+      <section id="s-limits"><h2>Limitations</h2>
+        <ul><li>These are shelf prices at surveyed shops. Wholesale and bulk prices are not included.</li><li>Shops are not priced every day, so the latest price can be weeks old.</li><li>Fresh milk starts in 2024 and Milo in July 2025.</li><li>Festival effects are associations. Deepavali falls in October or November, so its effect may include other year-end rises, such as eggs.</li></ul></section>
+      <section id="s-team"><h2>Team and code</h2>
+        <p>CPC351 Principles of Data Analytics, Group 24, Universiti Sains Malaysia.</p>
+        <table class="list"><tbody><tr><td>Fatra Al Khawarizmi</td><td>Project lead</td></tr><tr><td>Guillofrand Mouassami</td><td>Data preparation and EDA</td></tr><tr><td>Mahmood-Ul-Hasan Shah</td><td>Problem 1, K-means</td></tr><tr><td>Jihan Aqilah Hartono</td><td>Problem 2, regression</td></tr></tbody></table>
+        <p>The R scripts, cleaned data and results are in the <a href="https://github.com/fatraelkarizm/Capen" target="_blank" rel="noopener">project repository</a>.</p></section>
+    </div>
+  </div></div><div class="foot"></div>
+</section>
 </main>
 
-<div id="help" onclick="if(event.target===this)help(false)"><div class="card">
-  <button class="side-x" onclick="help(false)"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-  <h1>How to read this map</h1>
-  <p class="sub">The map answers one question for a café owner in Penang: where and when should I buy ingredients to pay less?</p>
-  <ol>
-    <li><b>Each dot is a shop</b> that the government (KPDN) checks prices at. There are 169 of them.</li>
-    <li><b>Dot colour = how cheap the shop is overall.</b> <span class="tag" style="background:#2f9e5b">Budget</span> shops are about 8% cheaper than a normal Penang shop,
-      <span class="tag" style="background:#e0a526">Mid-range</span> are about normal, <span class="tag" style="background:#d9473f">Premium</span> are about 8% dearer.
-      Grey dots did not sell enough of the nine ingredients to be ranked.</li>
-    <li><b>Area colour = the district.</b> Green districts are cheaper for a full basket of ingredients, orange ones dearer. The price on each district is what one of each ingredient costs there.</li>
-    <li><b>Want one ingredient only?</b> Pick it under <i>Ingredient</i> and switch to <i>Item price</i>. Now green dots sell it below the Penang median that month, red dots above it.</li>
-    <li><b>The slider at the bottom</b> moves through time, Jan 2023 to Dec 2026. Press the play button to watch prices change.</li>
-    <li><b>Click a dot</b> to see that shop's prices and how they compare with Penang over time. Use the search box to find a shop by name.</li>
-    <li><b>Just want the answer?</b> Open <i>Executive overview</i>: the <i>What to do</i> cards sum up where, what and when to buy. <i>Shopping planner</i> finds the cheapest shops for your own list.</li>
-  </ol>
-  <p class="note">Tesco hypermarkets were renamed Lotus's in 2021, but PriceCatcher still lists some under the old name. This map shows them as Lotus's.</p>
-  <button class="btn primary" onclick="help(false)">Got it</button>
-</div></div>
-
-<script>
-const TIER_COL = { Budget:'#2f9e5b', 'Mid-range':'#e0a526', Premium:'#d9473f', 'Not ranked':'#9aa1ab' };
-const DIST_RAMP = ['#6fb26a','#b5cf78','#f4d27a','#f3ab62','#ea7a5c'];
-const BAR_RAMP = ['#6f8f2e','#a3a23a','#cfa93c','#ef9a2d','#e0672a'];
-const S = { mode:'tier', item:null, t:0, f:{ tier:new Set(), type:new Set(), district:new Set() }, sel:null };
-let D, G, B, map;
-const rm = v => 'RM ' + v.toFixed(2);
-const mlabel = m => new Date(m + '-01').toLocaleDateString('en-GB', { month:'short', year:'numeric' });
-
-// Diverging colour: 0.85 of Penang median = green, 1 = grey, 1.15 = red
-function ratioColour(r) {
-  const x = Math.max(-1, Math.min(1, (r - 1) / 0.15));
-  const a = [230,225,211], b = x < 0 ? [47,158,91] : [217,71,63], k = Math.abs(x);
-  return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')})`;
-}
-function priceAt(f) { const p = f.properties.prices[S.item]; return p ? p[S.t] : null; }
-function visible(f) {
-  const p = f.properties;
-  return S.f.tier.has(p.tier) && S.f.type.has(p.type) && S.f.district.has(p.district);
-}
-
-function render() {
-  const med = D.median[S.item][S.t];
-  const feats = [];
-  for (const f of G.features) {
-    if (!visible(f)) continue;
-    let colour, r = null, price = priceAt(f);
-    if (S.mode === 'tier') colour = TIER_COL[f.properties.tier];
-    else { if (price == null || med == null) continue; r = price / med; colour = ratioColour(r); }
-    feats.push({ ...f, properties:{ ...f.properties, colour, price, r, selected: f.properties.code === S.sel ? 1 : 0 } });
-  }
-  map.getSource('shops').setData({ type:'FeatureCollection', features:feats });
-  // District fill: basket cost (tier view) or median item price of shown shops this month (item view)
-  const dval = {};
-  if (S.mode === 'tier') D.cci_district.forEach(r => dval[r.district] = r.cost);
-  else { const by = {}; feats.forEach(f => (by[f.properties.district] ??= []).push(f.properties.price));
-    for (const [k, v] of Object.entries(by)) { v.sort((a,b)=>a-b); dval[k] = v[Math.floor(v.length/2)]; } }
-  const vs = Object.values(dval), lo = Math.min(...vs), hi = Math.max(...vs);
-  B.features.forEach(f => { const v = dval[f.properties.district];
-    f.properties.value = v ?? null;
-    f.properties.fill = v == null ? '#d9dce1' : DIST_RAMP[hi > lo ? Math.min(4, Math.floor((v - lo) / (hi - lo) * 5)) : 2];
-    f.properties.label = f.properties.district + (v == null ? '' : '\n' + rm(v)); });
-  map.getSource('districts').setData(B);
-  distLabels(dval, lo);
-  LF = feats; callout(feats);
-
-  const m = D.months[S.t];
-  document.getElementById('month').textContent = mlabel(m);
-  const c = D.cci.find(x => x.month.startsWith(m));
-  document.getElementById('k-cci').textContent = c ? rm(c.cost) : 'n/a';
-  document.getElementById('k-mon').textContent = c ? mlabel(m) : 'index starts Jan 2024';
-  document.getElementById('k-n').textContent = feats.length;
-  { const t = [...D.cci_type].sort((a,b) => a.cost - b.cost), lo = t[0], hi = t[t.length - 1];
-    document.getElementById('k-range').innerHTML = `<span>Cheapest <b class="down">${rm(lo.cost)}</b> <i>${lo.premise_type}</i></span><span class="bar2"><i style="left:0"></i><i style="right:0"></i></span><span>Dearest <b class="up">${rm(hi.cost)}</b> <i>${hi.premise_type}</i></span>`; }
-  const ci = D.cci.indexOf(c), pc = ci > 0 ? D.cci[ci - 1] : null, dl = c && pc ? (c.cost / pc.cost - 1) * 100 : null;
-  document.getElementById('k-delta').className = 'delta ' + (dl < 0 ? 'd' : 'u');
-  document.getElementById('k-delta').textContent = dl == null ? '' : `${dl < 0 ? '↓' : '↑'} ${Math.abs(dl).toFixed(1)}% vs ${mlabel(pc.month.slice(0,7)).split(' ')[0]}`;
-  const dd = [...D.cci_district].sort((a,b) => a.cost - b.cost), avg = dd.reduce((a, x) => a + x.cost, 0) / dd.length;
-  document.getElementById('k-ins').innerHTML = `<b>${dd[0].district}</b> has the cheapest basket (${rm(dd[0].cost)}), ${((1 - dd[0].cost / avg) * 100).toFixed(1)}% below the Penang district average. Hypermarkets beat kedai runcit by ${rm(D.cci_type.reduce((a,x)=>Math.max(a,x.cost),0) - D.cci_type.reduce((a,x)=>Math.min(a,x.cost),1e9))} per basket.`;
-  const nf = ['tier','type','district'].filter(k => document.querySelectorAll(`#f-${k} input`).length !== document.querySelectorAll(`#f-${k} input:checked`).length).length;
-  const fc = document.getElementById('f-cnt'); fc.textContent = nf ? `${nf} active` : ''; fc.style.display = nf ? '' : 'none';
-
-  const ranked = feats.filter(f => (f.properties.price != null || priceAt(f) != null) && (!ME || km(f) <= PL.maxKm))
-    .map(f => ({ f, p: f.properties.price ?? priceAt(f) })).sort((a,b) => a.p - b.p).slice(0, 10);
-  const dist = f => ME ? `<br><span class="note">${kmTxt(km(f))}</span>` : '';
-  const dlt = (v, ref) => { const x = v - ref; return `<small class="${x < 0 ? 'd' : 'u'}">${x < 0 ? '−' : '+'}RM ${Math.abs(x).toFixed(2)}</small>`; };
-  if (RM_MODE === 'item') {
-    const showAll = window._rankAll === true;
-    const shown = showAll ? ranked : ranked.slice(0, 3);
-    document.getElementById('rank-title').textContent = `Top ${showAll ? ranked.length : Math.min(3, ranked.length)} cheapest · ${S.item} (median ${med ? rm(med) : 'n/a'})`;
-    document.getElementById('rank').innerHTML = ranked.length ? shown.map((x,i) =>
-      `<li data-c="${x.f.properties.code}"><span class="i">${i+1}</span><span>${x.f.properties.name}<br><span class="note">${x.f.properties.type || ''}${ME ? ' · ' + kmTxt(km(x.f)) : ''}</span></span><span class="p">${rm(x.p)}${med ? dlt(x.p, med) : ''}</span></li>`).join('')
-      + (ranked.length > 3 ? `<li style="border:0;padding:8px 0 2px;cursor:pointer;color:var(--accent-hi);font-weight:600;font-size:12px" onclick="event.stopPropagation();window._rankAll=!window._rankAll;render()">${showAll ? 'Show top 3 ←' : `View all ${ranked.length} shops →`}</li>` : '')
-      : '<li class="note">No shop priced this item in this month.</li>';
-  } else {
-    const BK = D.items.filter(it => it !== 'Milo 900g'), ref = BK.reduce((a, it) => a + medianNow(it), 0);
-    const rows = feats.filter(f => !ME || km(f) <= PL.maxKm).map(f => { let tot = 0, n = 0, refn = 0;
-        BK.forEach(it => { const lp = lastPrice(f, it, 3); if (lp) { tot += lp.p; n++; refn += medianNow(it); } });
-        return { f, tot, n, refn }; }).filter(x => x.n >= 5)
-      .sort((a, b) => (b.n === BK.length) - (a.n === BK.length) || a.tot / a.refn - b.tot / b.refn).slice(0, 5);
-    document.getElementById('rank-title').innerHTML = `Top 5 one-stop shops, basket of ${BK.length} items · market ${rm(ref)}`;
-    document.getElementById('rank').innerHTML = rows.length ? rows.map((x, i) =>
-      `<li data-c="${x.f.properties.code}"><span class="i">${i+1}</span><span>${x.f.properties.name}<span class="cmp ${x.n === BK.length ? 'full' : 'part'}">${x.n}/${BK.length} items</span>${dist(x.f)}</span>
-       <span class="p">${rm(x.tot)}${dlt(x.tot, x.refn)}</span></li>`).join('')
-      + '<li class="note" style="cursor:default">Prices from the last 3 months. Shops with every item are ranked first; a partial basket is compared with the market price of the same items.</li>'
-      : '<li class="note">No shop has enough basket items here.</li>';
-  }
-
-  document.getElementById('legend').innerHTML = S.mode === 'tier'
-    ? Object.entries(TIER_COL).map(([k,v]) => `<div class="row"><span class="dot" style="background:${v}"></span>${k}</div>`).join('')
-    : `<div style="margin-bottom:4px">${S.item} vs Penang median (${med ? rm(med) : 'n/a'})</div><div class="grad"></div>
-       <div class="row" style="justify-content:space-between;color:var(--mute)"><span>-15%</span><span>median</span><span>+15%</span></div>`;
-  document.getElementById('legend').innerHTML += `<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px">District: ${S.mode === 'tier' ? 'basket cost' : 'median ' + S.item}</div>
-    <div class="row">${DIST_RAMP.map(c => `<span style="width:28px;height:10px;background:${c};display:inline-block"></span>`).join('')}</div>
-    <div class="row" style="justify-content:space-between;color:var(--mute)"><span>cheaper</span><span>dearer</span></div>`;
-  if (S.sel) showShop(S.sel);
-}
-
-function bars(el, rows, key) {
-  const max = Math.max(...rows.map(r => r.cost));
-  document.getElementById(el).innerHTML = rows.map(r =>
-    `<div class="bar"><span title="${r[key]}">${r[key]}</span><div class="b" style="width:${(r.cost/max)*120}px"></div><span>${rm(r.cost)}</span></div>`).join('');
-}
-
-function chart(series, median) {
-  const W = 300, H = 110, P = 4, vals = [...series, ...median].filter(v => v != null);
-  if (!vals.length) return '<p class="note">No prices for this item.</p>';
-  const lo = Math.min(...vals) * .97, hi = Math.max(...vals) * 1.03, n = D.months.length;
-  const x = i => P + i * (W - 2*P) / (n - 1), y = v => H - P - (v - lo) / (hi - lo) * (H - 2*P);
-  const path = s => s.map((v,i) => v == null ? null : `${x(i)},${y(v)}`).reduce((a,pt,i) =>
-    pt == null ? a : a + (s[i-1] == null ? ' M' : ' L') + pt, '');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">
-    <line x1="${x(S.t)}" x2="${x(S.t)}" y1="0" y2="${H}" stroke="#e7e9ee"/>
-    <path d="${path(median)}" fill="none" stroke="#9aa1ab" stroke-dasharray="3 3"/>
-    <path d="${path(series)}" fill="none" stroke="#f29d1f" stroke-width="2"/></svg>
-    <div class="note"><span style="color:#f29d1f">━</span> this shop &nbsp; <span>┅</span> Penang median &nbsp; ${rm(lo/.97)} to ${rm(hi/1.03)}</div>`;
-}
-
-// ---------- district label cards & shop callout ----------
-const DL = {}; let CO = null, LF = []; let RM_MODE = 'item';
-function labelPoint(f) {
-  const g = f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
-  const ring = polys.map(p => p[0]).sort((a,b) => b.length - a.length)[0];
-  let x = 0, y = 0; ring.forEach(c => { x += c[0]; y += c[1]; }); return [x / ring.length, y / ring.length];
-}
-function distLabels(dval, lo) {
-  const on = document.getElementById('ly-d').checked;
-  B.features.forEach(f => { const d = f.properties.district, v = dval[d];
-    if (!DL[d]) { const el = document.createElement('div'); el.className = 'dlab';
-      el.onclick = () => goDistrict(d);
-      DL[d] = new maplibregl.Marker({ element:el }).setLngLat(labelPoint(f)).addTo(map); }
-    const el = DL[d].getElement(); el.style.display = on && v != null ? '' : 'none';
-    el.innerHTML = `<b>${d}</b><span>${v != null ? rm(v) : ''}${v === lo ? ' <i>· Lowest cost</i>' : ''}</span>`; });
-}
-function callout(feats) {
-  const priced = feats.map(f => ({ f, p: f.properties.price ?? priceAt(f) })).filter(x => x.p != null).sort((a,b) => a.p - b.p);
-  const top10 = new Set(priced.slice(0, 10).map(x => x.f.properties.code));
-  let pick = null, tag = '';
-  if (S.sel) { const x = priced.find(x => x.f.properties.code === S.sel); if (x) { pick = x; tag = top10.has(S.sel) ? 'Top 10 best value' : `#${priced.indexOf(x) + 1} of ${priced.length}`; } }
-  if (!pick && ME) { const near = priced.filter(x => km(x.f) <= PL.maxKm); if (near.length) { pick = near[0]; tag = `Cheapest near you · ${kmTxt(km(pick.f))}`; } }
-  if (!pick && priced.length) { pick = priced[0]; tag = 'Lowest price in Penang'; }
-  if (CO) { CO.remove(); CO = null; }
-  if (!pick || !document.getElementById('ly-s').checked) return;
-  const p = pick.f.properties, el = document.createElement('div'); el.className = 'callout';
-  el.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="#ea5a3c" stroke="#fff" stroke-width="1.5"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>
-    <div><b>${p.name}</b><span>${rm(pick.p)} <i>| ${tag}</i></span></div>`;
-  el.onclick = e => { e.stopPropagation(); showShop(p.code); if (document.body.classList.contains('nr')) side('nr'); };
-  CO = new maplibregl.Marker({ element:el, anchor:'left', offset:[8, 0] }).setLngLat(pick.f.geometry.coordinates).addTo(map);
-}
-
-// ---------- quick compare ----------
-let CMP = null;
-function toggleCompare(code) { if (CMP && CMP !== code) { compareCard(CMP, code); return; } CMP = CMP === code ? null : code; showShop(code); }
-function shopStats(code) {
-  const f = G.features.find(f => f.properties.code === code), BK = D.items.filter(it => it !== 'Milo 900g');
-  let tot = 0, n = 0; BK.forEach(it => { const lp = lastPrice(f, it, 3); if (lp) { tot += lp.p; n++; } });
-  return { f, p:f.properties, item:lastPrice(f, S.item, 3), tot, n, nb:BK.length };
-}
-function compareCard(a, b) {
-  const A = shopStats(a), Bs = shopStats(b), el = document.getElementById('cmpcard');
-  const cell = (x, y, fmt) => x == null ? '<td class="note">not sold</td>' : `<td class="${y != null && x < y ? 'win' : ''}">${fmt(x)}</td>`;
-  const ia = A.item?.p, ib = Bs.item?.p, full = A.n === A.nb && Bs.n === Bs.nb;
-  const diff = ia != null && ib != null ? Math.abs(ia - ib) : null, cheaper = ia < ib ? A : Bs;
-  el.innerHTML = `<button class="close" onclick="closeCompare()"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-    <div class="note" style="font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Compare</div>
-    <table class="cmpt"><tr><th></th><th onclick="goShop(${a})">${A.p.name}</th><th onclick="goShop(${b})">${Bs.p.name}</th></tr>
-      <tr><td class="note">${S.item}</td>${cell(ia, ib, rm)}${cell(ib, ia, rm)}</tr>
-      <tr><td class="note">Basket (8 items)</td>${cell(A.tot, full ? Bs.tot : null, v => rm(v) + ` <span class="cmp ${A.n === A.nb ? 'full' : 'part'}">${A.n}/${A.nb}</span>`)}${cell(Bs.tot, full ? A.tot : null, v => rm(v) + ` <span class="cmp ${Bs.n === Bs.nb ? 'full' : 'part'}">${Bs.n}/${Bs.nb}</span>`)}</tr>
-      <tr><td class="note">Tier · district</td><td>${A.p.tier} · ${A.p.district.replace('Seberang Perai','SP')}</td><td>${Bs.p.tier} · ${Bs.p.district.replace('Seberang Perai','SP')}</td></tr></table>
-    ${diff != null ? `<p style="margin:8px 0 0;font-size:13px"><b>${cheaper.p.name}</b> is <b class="down">${rm(diff)}</b> cheaper for ${S.item}.</p>` : ''}
-    ${!full ? '<p class="note" style="margin:4px 0 0">Basket totals are not compared because one shop is missing items.</p>' : ''}`;
-  el.className = 'on';
-}
-function closeCompare() { CMP = null; document.getElementById('cmpcard').className = ''; if (S.sel) showShop(S.sel); }
-
-function showShop(code) {
-  S.sel = code; callout(LF);
-  const p = G.features.find(f => f.properties.code === code).properties;
-  const last = it => { const s = p.prices[it]; for (let i = S.t; i >= 0; i--) if (s[i] != null) return [s[i], i]; return null; };
-  const approx = ['postcode','district','area'].includes(p.precision);
-  const curItem = p.prices[S.item] && last(S.item);
-  const medItem = D.median[S.item]?.[S.t];
-  const itemVals = G.features.map(f => f.properties.prices[S.item]?.[S.t]).filter(v => v != null);
-  const meanItem = itemVals.length ? itemVals.reduce((a,b) => a+b, 0) / itemVals.length : null;
-  const itemPct = (curItem && medItem) ? ((curItem[0] - medItem) / medItem) * 100 : null;
-  let avail = 0, bTot = 0;
-  D.items.forEach(it => { const l = p.prices[it] && last(it); if (l) { avail++; if (it !== 'Milo 900g') bTot += l[0]; } });
-  document.getElementById('shop').className = 'on';
-  document.getElementById('shop').innerHTML = `
-    <button class="close" onclick="closeShop()"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-    <h2 style="margin-top:0">Shop detail</h2><h1 style="font-size:17px;line-height:1.25">${p.name}</h1>
-    <p class="sub" style="margin:3px 0 8px">${p.type} · ${p.district}${approx ? ' · <span style="color:#d97706">Approx. location</span>' : ''}</p>
-    <p style="margin:0"><span class="tag" style="background:${TIER_COL[p.tier]}">${p.tier}</span>
-      ${p.index ? `<span class="note" style="margin-left:6px">index ${p.index.toFixed(3)} (${p.index < 1 ? '' : '+'}${((p.index-1)*100).toFixed(1)}% vs median)</span>` : ''}</p>
-    <div class="skpis">
-      <div class="skpi"><small>${S.item}</small><b>${curItem ? rm(curItem[0]) : '–'}</b>${itemPct != null ? `<span class="${itemPct <= 0 ? 'd' : 'u'}">${itemPct <= 0 ? '↓ ' : '↑ '}${Math.abs(itemPct).toFixed(1)}% vs median</span>` : '<span class="m">No recent price</span>'}${medItem != null ? `<div class="note" style="margin-top:2px;font-size:10.5px">Med ${rm(medItem)}${meanItem != null ? ` · Mean ${rm(meanItem)}` : ''}</div>` : ''}</div>
-      <div class="skpi"><small>Basket est.</small><b>${bTot ? rm(bTot) : '–'}</b><span class="m">${avail}/${D.items.length} items tracked</span></div>
-    </div>
-    <h2 style="margin:12px 0 4px">${S.item} over time</h2>
-    <p class="note" style="margin:0 0 6px">Solid line = this shop's price · Dashed = Penang median across months</p>${chart(p.prices[S.item] || D.months.map(()=>null), D.median[S.item])}
-    <h2 style="margin:14px 0 6px">Last known prices · up to ${mlabel(D.months[S.t])}</h2>
-    <table><tr><th style="text-align:left;font-size:10px;color:var(--mute);font-weight:700;padding-bottom:4px">ITEM</th><th style="text-align:right;font-size:10px;color:var(--mute);font-weight:700;padding-bottom:4px">SHOP</th><th style="text-align:right;font-size:10px;color:var(--mute);font-weight:700;padding-bottom:4px">MED</th><th style="text-align:right;font-size:10px;color:var(--mute);font-weight:700;padding-bottom:4px">DIFF</th></tr>${D.items.map(it => { const l = p.prices[it] && last(it); const m = D.median[it]?.[S.t]; const diff = (l && m) ? l[0] - m : null;
-      const ico = {'Eggs':'🥚','Fresh milk':'🥛','Margarine':'🧈','Milo':'🍫','Nescafe':'☕','Sugar':'🧂','Sweetened creamer':'🥫','Tea bags':'🍵','Wheat flour':'🌾'};
-      const icon = Object.entries(ico).find(([k]) => it.startsWith(k))?.[1] || '•';
-      return `<tr><td><span style="margin-right:5px">${icon}</span>${it}</td><td class="r">${l ? rm(l[0]) : '–'}</td><td class="r note">${m != null ? rm(m) : '–'}</td><td class="r">${diff != null ? `<span class="sdlt ${diff <= 0 ? 'd' : 'u'}">${diff <= 0 ? '−' : '+'}RM ${Math.abs(diff).toFixed(2)}</span>` : '<span class="note">–</span>'}</td></tr>`; }).join('')}</table>
-    <button class="btn primary cmpbtn ${CMP === code ? 'on' : ''}" style="border-style:solid" onclick="toggleCompare(${code})">${CMP === code ? 'Picked: click another shop to compare' : CMP ? '+ Compare with picked shop' : '+ Compare'}</button>`;
-  if (CMP && CMP !== code) compareCard(CMP, code);
-  map.getSource('shops') && map.setFilter('sel', ['==', ['get','code'], code]);
-}
-function closeShop() { S.sel = null; callout(LF); document.getElementById('shop').className = ''; map.setFilter('sel', ['==', ['get','code'], -1]); }
-
-function checks(el, key, values) {
-  S.f[key] = new Set(values);
-  const counts = {}; G.features.forEach(f => counts[f.properties[key]] = (counts[f.properties[key]] || 0) + 1);
-  document.getElementById(el).innerHTML = values.map(v => `<label class="chk"><input type="checkbox" checked value="${v}">
-    ${key === 'tier' ? `<span class="dot" style="background:${TIER_COL[v]}"></span>` : ''}${v}<span class="n">${counts[v]||0}</span></label>`).join('');
-  document.getElementById(el).onchange = e => { e.target.checked ? S.f[key].add(e.target.value) : S.f[key].delete(e.target.value); render(); };
-}
-
-function side(cls) {
-  document.body.classList.toggle(cls);
-  setTimeout(() => { map.resize(); window.mapPad && mapPad(); }, 280);
-}
-function help(on) { document.getElementById('help').classList.toggle('on', on); if (!on) localStorage.setItem('capen-help', '1'); }
-function goShop(code) { const f = G.features.find(f => f.properties.code === code);
-  if (location.hash !== '#map') location.hash = 'map';
-  if (document.body.classList.contains('nr')) side('nr');
-  map.flyTo({ center:f.geometry.coordinates, zoom:14 }); showShop(code); }
-
-// Plain-language summary of the analysis, built from the outputs
-function decisions() {
-  const pct = (a, b) => Math.round((a / b - 1) * 100);
-  const types = [...D.cci_type].sort((a,b) => a.cost - b.cost), tc = types[0], te = types[types.length-1];
-  const dists = [...D.cci_district].sort((a,b) => a.cost - b.cost), dc = dists[0], de = dists[dists.length-1];
-  const best = G.features.filter(f => f.properties.index).sort((a,b) => a.properties.index - b.properties.index).slice(0, 5);
-  const fest = Object.fromEntries(D.festival.map(r => [r.festival, r]));
-  const up = D.trend.filter(r => r.pct_per_year >= 3).sort((a,b) => b.pct_per_year - a.pct_per_year);
-  const down = D.trend.filter(r => r.pct_per_year <= -1);
-  const last = D.cci[D.cci.length-1], first = D.cci[0];
-  const card = (ic, q, a, body) => `<div class="act"><div class="ib">${ic}</div><div><div class="q">${q}</div><div class="a">${a}</div>${body}</div></div>`;
-  document.getElementById('dec').innerHTML = [
-    card(`<svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>`, 'Type of shop', `Buy at ${tc.premise_type.toLowerCase()}s`,
-      `<div class="why">A basket of one of each ingredient costs <b>${rm(tc.cost)}</b> there and <b>${rm(te.cost)}</b> at ${te.premise_type.toLowerCase()} shops: <b>${rm(te.cost - tc.cost)}</b> (${pct(te.cost, tc.cost)}%) more each restock.</div>`),
-    card(`<svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>`, 'Which shops', 'The 5 cheapest overall',
-      `<ul>${best.map(f => `<li class="go" onclick="goShop(${f.properties.code})">${f.properties.name} <span class="down">${Math.round((1 - f.properties.index) * 100)}% below</span> <span class="note">· ${f.properties.district}</span></li>`).join('')}</ul>`),
-    card(`<svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>`, 'Which area', `${dc.district} is cheapest`,
-      `<div class="why">Basket ${rm(dc.cost)} vs ${rm(de.cost)} in ${de.district}. The gap between areas is smaller than between shop types: the kind of shop matters more than where it is.</div>`),
-    card(`<svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`, 'When to stock up', 'Before the Deepavali run-up',
-      `<div class="why">In the 3 weeks before Deepavali prices were about <span class="up">${fest['Deepavali'].pct_effect}% higher</span>. Before Chinese New Year (${fest['Chinese New Year'].pct_effect}%) and Hari Raya (${fest['Hari Raya Aidilfitri'].pct_effect}%) they did not rise.</div>`),
-    card(`<svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>`, 'Ingredients to watch', 'Coffee and chocolate drinks keep rising',
-      `<ul>${up.map(r => `<li>${r.item}: <span class="up">+${r.pct_per_year}% a year</span></li>`).join('')}${down.map(r => `<li>${r.item}: <span class="down">${r.pct_per_year}% a year</span></li>`).join('')}<li>Sugar 1kg: fixed at RM 2.85 (controlled price)</li></ul>`),
-    card(`<svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14l-1.5 9a2 2 0 0 1-2 1.7H8.5a2 2 0 0 1-2-1.7z"/><path d="M9 10l3-6 3 6"/></svg>`, 'Overall', 'The full basket barely moved',
-      `<div class="why">${rm(first.cost)} in ${mlabel(first.month.slice(0,7))} and ${rm(last.cost)} in ${mlabel(last.month.slice(0,7))}. Savings come from <b>where</b> you buy, not from waiting.</div>`)
-  ].join('');
-}
-
-// ---------- location ----------
-let ME = null, meMarker = null;
-const km = f => { if (!ME) return null; const [lo, la] = f.geometry.coordinates, R = 6371, r = x => x * Math.PI / 180;
-  const a = Math.sin(r(la - ME.lat) / 2) ** 2 + Math.cos(r(ME.lat)) * Math.cos(r(la)) * Math.sin(r(lo - ME.lon) / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a)); };
-function locate(done) {
-  if (!navigator.geolocation) return alert('Your browser cannot share its location.');
-  navigator.geolocation.getCurrentPosition(p => {
-    ME = { lat:p.coords.latitude, lon:p.coords.longitude };
-    if (meMarker) meMarker.remove();
-    const el = document.createElement('div'); el.style.cssText = 'width:16px;height:16px;border-radius:50%;background:#2f6fed;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,111,237,.25)';
-    meMarker = new maplibregl.Marker({ element:el }).setLngLat([ME.lon, ME.lat]).addTo(map);
-    done && done();
-  }, () => alert('Location not shared. You can still filter by district.'), { enableHighAccuracy:true, timeout:10000 });
-}
-const kmTxt = d => d == null ? '' : d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`;
-
-// ---------- shopping planner ----------
-const PL = { qty:{}, district:'', type:'', recent:3, maxKm:10 };
-function lastPrice(f, it, back) {
-  const s = f.properties.prices[it]; if (!s) return null;
-  for (let i = s.length - 1; i >= Math.max(0, s.length - back); i--) if (s[i] != null) return { p:s[i], i };
-  return null;
-}
-function medianNow(it) { const s = D.median[it]; for (let i = s.length - 1; i >= 0; i--) if (s[i] != null) return s[i]; return null; }
-function planner() {
-  const items = Object.keys(PL.qty).filter(k => PL.qty[k] > 0), out = document.getElementById('pl-out');
-  if (!items.length) { out.innerHTML = '<div class="panel empty">Tick at least one item on the left to start.</div>'; return; }
-  const shops = G.features.filter(f => (!PL.district || f.properties.district === PL.district) && (!PL.type || f.properties.type === PL.type)
-    && (!ME || km(f) <= PL.maxKm));
-  if (!shops.length) { out.innerHTML = `<div class="panel empty">No shops match.${ME ? ` The nearest recorded shop is ${kmTxt(Math.min(...G.features.map(km)))} away: widen the distance, or the planner only covers Penang.` : ' Try another district or shop type.'}</div>`; return; }
-  const medTotal = items.reduce((a, it) => a + PL.qty[it] * medianNow(it), 0);
-  // cheapest shop per item
-  const per = items.map(it => { const c = shops.map(f => ({ f, lp:lastPrice(f, it, PL.recent) })).filter(x => x.lp).sort((a,b) => a.lp.p - b.lp.p || (km(a.f) ?? 0) - (km(b.f) ?? 0));
-    return { it, best:c.slice(0, 3), n:c.length }; });
-  const split = per.filter(x => x.best.length).reduce((a, x) => a + PL.qty[x.it] * x.best[0].lp.p, 0);
-  const splitShops = new Set(per.filter(x => x.best.length).map(x => x.best[0].f.properties.code)).size;
-  // one-stop shops
-  const stops = shops.map(f => { let tot = 0, miss = [];
-      items.forEach(it => { const lp = lastPrice(f, it, PL.recent); lp ? tot += PL.qty[it] * lp.p : miss.push(it); });
-      return { f, tot, miss }; }).filter(x => x.miss.length < items.length);
-  const full = stops.filter(x => !x.miss.length).sort((a,b) => a.tot - b.tot);
-  const part = stops.filter(x => x.miss.length).sort((a,b) => a.miss.length - b.miss.length || a.tot - b.tot).slice(0, 5);
-  const best = full[0];
-  const save = (v, ref) => ref > v ? `<span class="down">save ${rm(ref - v)} (${Math.round((1 - v / ref) * 100)}%)</span>` : '';
-  const shopLine = (x, i) => { const p = x.f.properties, d = km(x.f);
-    return `<div class="stop" onclick="goShop(${p.code})"><span class="rk">${i + 1}</span><div><div class="nm">${p.name}</div>
-      <div class="note">${p.type} · ${p.district}${d != null ? ' · ' + kmTxt(d) : ''} <span class="tag" style="background:${TIER_COL[p.tier]}">${p.tier}</span>
-      ${x.miss.length ? `<br>Missing: ${x.miss.join(', ')}` : ''}</div></div>
-      <div class="tot"><b>${rm(x.tot)}</b>${x.miss.length ? '<span class="note">for the items it has</span>' : save(x.tot, medTotal)}</div></div>`; };
-  out.innerHTML = `
-    <div class="summary">
-      <div><small>Typical Penang price</small><b>${rm(medTotal)}</b><small>median shop, ${items.length} item${items.length > 1 ? 's' : ''}</small></div>
-      <div class="hl"><small>Best one-stop shop</small><b>${best ? rm(best.tot) : '–'}</b><small>${best ? save(best.tot, medTotal) || 'no saving' : 'no shop has everything'}</small></div>
-      <div><small>Cheapest, shop by shop</small><b>${rm(split)}</b><small>${splitShops} shop${splitShops > 1 ? 's' : ''} to visit · ${save(split, medTotal) || 'no saving'}</small></div>
-    </div>
-    <div class="panel" style="margin-bottom:14px"><h3>Cheapest single shop with everything</h3>
-      ${full.length ? full.slice(0, 8).map(shopLine).join('') : '<p class="note">No shop in this area has all the items recently. Closest matches:</p>' + part.map(shopLine).join('')}</div>
-    <div class="panel"><h3>Cheapest shop for each item</h3>
-      <table class="list item-best" style="width:100%"><tr><th>Item</th><th>Cheapest shop</th><th class="n">Price</th><th class="n">vs median</th><th>Also cheap</th></tr>
-      ${per.map(x => { if (!x.best.length) return `<tr><td><b>${x.it}</b></td><td colspan="4" class="note">Not priced recently in this area</td></tr>`;
-        const b = x.best[0], p = b.f.properties, m = medianNow(x.it), d = Math.round((b.lp.p / m - 1) * 100);
-        return `<tr class="go" onclick="goShop(${p.code})"><td><b>${x.it}</b>${PL.qty[x.it] > 1 ? `<span class="pill">× ${PL.qty[x.it]}</span>` : ''}</td>
-          <td>${p.name}<div class="note">${p.district}${km(b.f) != null ? ' · ' + kmTxt(km(b.f)) : ''}${b.lp.i < D.months.length - 1 ? ' · seen ' + mlabel(D.months[b.lp.i]) : ''}</div></td>
-          <td class="n"><b>${rm(b.lp.p)}</b></td><td class="n ${d < 0 ? 'down' : 'up'}">${d > 0 ? '+' : ''}${d}%</td>
-          <td class="note">${x.best.slice(1).map(y => `${y.f.properties.name.slice(0, 26)} ${rm(y.lp.p)}`).join('<br>')}</td></tr>`; }).join('')}
-      </table></div>`;
-}
-function initPlanner() {
-  const box = document.getElementById('pl-items');
-  const draw = () => box.innerHTML = D.items.map(it => `<div class="chip ${PL.qty[it] ? 'on' : ''}" data-it="${it}">
-      <input type="checkbox" ${PL.qty[it] ? 'checked' : ''}><span class="nm">${it}<br><span class="med">typical ${rm(medianNow(it))}</span></span>
-      <span class="qty"><button data-d="-1">−</button><span>${PL.qty[it] || 1}</span><button data-d="1">+</button></span></div>`).join('');
-  ['Eggs grade B x30', 'Sugar 1kg', 'Sweetened creamer 500g', 'Nescafe 200g'].forEach(it => { if (D.items.includes(it)) PL.qty[it] = 1; });
-  draw();
-  box.onclick = e => { const c = e.target.closest('.chip'); if (!c) return; const it = c.dataset.it, b = e.target.closest('button');
-    if (b) PL.qty[it] = Math.max(1, (PL.qty[it] || 1) + +b.dataset.d); else PL.qty[it] = PL.qty[it] ? 0 : 1;
-    draw(); planner(); };
-  document.getElementById('pl-all').onclick = () => { D.items.forEach(it => PL.qty[it] = PL.qty[it] || 1); draw(); planner(); };
-  document.getElementById('pl-none').onclick = () => { PL.qty = {}; draw(); planner(); };
-  const uniq = k => [...new Set(G.features.map(f => f.properties[k]))].sort();
-  document.getElementById('pl-district').innerHTML += uniq('district').map(v => `<option>${v}</option>`).join('');
-  document.getElementById('pl-type').innerHTML += uniq('type').map(v => `<option>${v}</option>`).join('');
-  document.getElementById('pl-district').onchange = e => { PL.district = e.target.value; planner(); };
-  document.getElementById('pl-type').onchange = e => { PL.type = e.target.value; planner(); };
-  document.getElementById('pl-recent').onchange = e => { PL.recent = +e.target.value; planner(); };
-  const kmIn = document.getElementById('pl-km');
-  kmIn.oninput = () => { PL.maxKm = +kmIn.value; document.getElementById('pl-km-v').textContent = kmIn.value; planner(); };
-  document.getElementById('pl-loc').onclick = () => locate(() => { document.getElementById('pl-dist-row').style.display = '';
-    document.getElementById('pl-loc').textContent = 'Location on, sorted by distance'; planner(); render(); });
-  planner();
-}
-
-// ---------- executive overview & supplier ranking ----------
-function setItem(it) {
-  S.item = it;
-  document.querySelectorAll('.item-sel, #item').forEach(el => el.value = it);
-  document.querySelectorAll('.itm').forEach(el => el.textContent = it);
-  if (map.getSource && map.getSource('shops')) render();
-  home(); supplier();
-}
-function cheapest(it, back = 3) {
-  return G.features.map(f => ({ f, lp:lastPrice(f, it, back) })).filter(x => x.lp).sort((a,b) => a.lp.p - b.lp.p);
-}
-function hbars(el, rows, key, onclick) {
-  const lo = Math.min(...rows.map(r => r.cost)), hi = Math.max(...rows.map(r => r.cost)), base = lo - (hi - lo) * .6;
-  const col = v => BAR_RAMP[hi > lo ? Math.min(4, Math.floor((v - lo) / (hi - lo) * 5)) : 2];
-  const short = t => t.replace('Seberang Perai', 'SP').replace('Pasar Raya / ', '');
-  document.getElementById(el).innerHTML = rows.map(r => `<div class="hbar" ${onclick ? `onclick="${onclick}('${r[key]}')"` : ''} title="${r[key]}">
-      <span class="t">${short(r[key])}</span><div class="b" style="width:${(r.cost - base) / (hi - base) * 100}%;background:${col(r.cost)}"></div><span class="n">${rm(r.cost)}</span></div>`).join('')
-    + `<div class="foot2"><span>Cheapest: <b class="down">${short(rows[0][key])} (${rm(rows[0].cost)})</b></span><span>Highest: <b class="up">${short(rows[rows.length-1][key])} (${rm(rows[rows.length-1].cost)})</b></span></div>`;
-}
-function goDistrict(d) { S.f.district = new Set([d]);
-  document.querySelectorAll('#f-district input').forEach(i => i.checked = i.value === d);
-  location.hash = 'map'; render();
-  const fs = G.features.filter(f => f.properties.district === d).map(f => f.geometry.coordinates);
-  const b = fs.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(fs[0], fs[0])); setTimeout(() => map.fitBounds(b, { padding:60 }), 80); }
-function home() {
-  const it = S.item, c = cheapest(it), med = medianNow(it), last = D.cci[D.cci.length - 1];
-  const types = [...D.cci_type].sort((a,b) => a.cost - b.cost), dists = [...D.cci_district].sort((a,b) => a.cost - b.cost);
-  const hy = types[0], kr = types[types.length - 1], top3 = c.slice(0, 3);
-  document.getElementById('h-take').innerHTML = `${hy.premise_type}s save <b class="down">${((1 - hy.cost / kr.cost) * 100).toFixed(1)}%</b> vs ${kr.premise_type} (${rm(hy.cost)} vs ${rm(kr.cost)} basket cost).
-    Sourcing <b>${it}</b> from the top-3 cheapest suppliers saves <b class="down">${rm(med - top3[top3.length-1].lp.p)}–${rm(med - top3[0].lp.p)}</b> per unit vs the Penang median.`;
-  const b = c[0], n = G.features.length;
-  document.getElementById('h-kpi').innerHTML = `
-    <div class="kpi2"><small>Café Cost Index</small><span class="bdg" style="background:#fff3d6;color:#b86e00"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14l-1.5 9a2 2 0 0 1-2 1.7H8.5a2 2 0 0 1-2-1.7z"/><path d="M9 10l3-6 3 6"/></svg></span><div class="v">${rm(last.cost)}</div><div class="s"><b>${mlabel(last.month.slice(0,7))}</b> · basket of 8 ingredients</div></div>
-    <div class="kpi2"><small>Lowest price · ${it}</small><span class="bdg" style="background:#e9f8ef;color:#1e7b45"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10M17 9v8H9"/></svg></span><div class="v g">${rm(b.lp.p)}</div><div class="s">${b.f.properties.name.slice(0, 24)} · <b class="down">${((b.lp.p / med - 1) * 100).toFixed(1)}%</b> vs median</div></div>
-    <div class="kpi2"><small>Shops covered</small><span class="bdg" style="background:#eef0f3;color:#475467"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg></span><div class="v">${c.length} <span>/ ${n} sell this item</span></div><div class="s">Across 5 Penang districts</div></div>
-    <div class="kpi2"><small>Max district gap</small><span class="bdg" style="background:#fdecec;color:#b42318"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/></svg></span><div class="v">${rm(dists[dists.length-1].cost - dists[0].cost)}</div><div class="s">${dists[dists.length-1].district.replace('Seberang Perai', 'SP')} vs ${dists[0].district.replace('Seberang Perai', 'SP')}</div></div>`;
-  hbars('h-dist', dists, 'district', 'goDistrict');
-  hbars('h-type', types, 'premise_type');
-  const cnt = ['Budget','Mid-range','Premium','Not ranked'].map(t => [t, G.features.filter(f => f.properties.tier === t).length]);
-  let a0 = -Math.PI / 2; const R0 = 70, r0 = 44, tot = cnt.reduce((a, x) => a + x[1], 0);
-  const arcs = cnt.map(([t, v]) => { const a1 = a0 + v / tot * 2 * Math.PI, lg = a1 - a0 > Math.PI ? 1 : 0, p = (r, a) => `${90 + r * Math.cos(a)},${90 + r * Math.sin(a)}`;
-    const d = `M${p(R0, a0)} A${R0},${R0} 0 ${lg} 1 ${p(R0, a1)} L${p(r0, a1)} A${r0},${r0} 0 ${lg} 0 ${p(r0, a0)} Z`; a0 = a1;
-    return `<path d="${d}" fill="${TIER_COL[t]}" stroke="#fff" stroke-width="2"><title>${t}: ${v}</title></path>`; }).join('');
-  document.getElementById('h-tier').innerHTML = `<div class="donut"><svg width="180" height="180" viewBox="0 0 180 180">${arcs}
-      <text x="90" y="88" text-anchor="middle" font-size="24" font-weight="800">${tot}</text><text x="90" y="106" text-anchor="middle" font-size="11" fill="#6b7280">shops</text></svg>
-    <div class="leg2">${cnt.map(([t, v]) => `<div><span class="dot" style="background:${TIER_COL[t]}"></span>${t}<b>${v}</b></div>`).join('')}</div></div>
-    <p class="note" style="margin-top:10px">Budget shops average 8.5% below the Penang median, Premium 8.5% above. "Not ranked" shops sell fewer than 6 of the 9 items.</p>`;
-  document.getElementById('h-top').innerHTML = c.slice(0, 5).map((x, i) => { const p = x.f.properties;
-    return `<div class="sup" onclick="goShop(${p.code})"><span class="rk">${i + 1}</span><div><div class="nm">${p.name}</div><div class="note">${p.type} · ${p.district}</div></div>
-      <div class="pr"><b>${rm(x.lp.p)}</b><span class="down" style="font-size:12px">${((x.lp.p / med - 1) * 100).toFixed(1)}% vs median</span></div></div>`; }).join('');
-}
-function supplier() {
-  const it = S.item, c = cheapest(it), med = medianNow(it), q = (document.getElementById('q3').value || '').toLowerCase();
-  document.getElementById('s-med').textContent = rm(med);
-  const rows = c.filter(x => !q || (x.f.properties.name + ' ' + x.f.properties.district).toLowerCase().includes(q)).slice(0, 10);
-  document.getElementById('sup-table').innerHTML = `<tr><th>#</th><th>Supplier</th><th>District</th><th class="n">Price</th><th class="n">% vs median</th><th>Tier</th></tr>` +
-    rows.map(x => { const p = x.f.properties, d = (x.lp.p / med - 1) * 100;
-      return `<tr class="go" onclick="goShop(${p.code})"><td class="note">${c.indexOf(x) + 1}</td><td><b>${p.name}</b><div class="note">${p.type}${x.lp.i < D.months.length - 1 ? ' · seen ' + mlabel(D.months[x.lp.i]) : ''}</div></td>
-        <td>${p.district}</td><td class="n"><b>${rm(x.lp.p)}</b></td><td class="n"><span class="chipv ${d < 0 ? 'd' : 'u'}">${d > 0 ? '+' : ''}${d.toFixed(1)}%</span></td>
-        <td><span class="tag" style="background:${TIER_COL[p.tier]}">${p.tier}</span></td></tr>`; }).join('');
-  const unit = med - c[0].lp.p, vol = +document.getElementById('c-range').value;
-  const u = it.match(/x30|eggs/i) ? 'trays' : 'units';
-  document.getElementById('c-txt').innerHTML = `How much a café saves by buying <b>${it}</b> at the cheapest supplier (<b>${c[0].f.properties.name}</b>, ${rm(c[0].lp.p)}) instead of at the Penang median price (${rm(med)}).`;
-  document.getElementById('c-vol').textContent = `${vol} ${u} / week`;
-  document.getElementById('c-m').textContent = rm(unit * vol * 52 / 12);
-  document.getElementById('c-y').textContent = 'RM ' + Math.round(unit * vol * 52).toLocaleString('en-MY');
-  document.getElementById('c-unit').textContent = `${rm(unit)} saved per ${u === 'trays' ? 'tray' : 'unit'}`;
-}
-function initExec() {
-  const opts = D.items.map(i => `<option>${i}</option>`).join('');
-  document.querySelectorAll('.item-sel').forEach(el => {
-    el.innerHTML = `<option value="__all__">All ingredients (Basket)</option>` + opts;
-    el.onchange = e => {
-      if (e.target.value === '__all__') {
-        S.mode = 'tier'; RM_MODE = 'basket';
-        document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'tier'));
-        document.querySelectorAll('#rmode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'basket'));
-        location.hash = 'map'; render();
-      } else setItem(e.target.value);
-    };
-  });
-  document.querySelectorAll('.snap').forEach(el => el.textContent = mlabel(D.months[D.months.length - 1]));
-  document.getElementById('c-range').oninput = supplier; document.getElementById('q3').oninput = supplier;
-  setItem(S.item || (D.items.includes('Eggs grade B x30') ? 'Eggs grade B x30' : D.items[0]));
-}
-
-function route() {
-  let v = (location.hash || '#home').slice(1); v = { dec:'home', fest:'trend' }[v] || v;
-  document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
-  document.querySelectorAll('#nav a[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === v));
-  if (v === 'map') setTimeout(() => map.resize(), 50);
-}
-
-// Line chart: series = [{ values, colour, dash }], x = months
-function lineChart(series, { h = 160, W = 600, fmt = rm } = {}) {
-  const P = { l:52, r:10, t:10, b:22 }, n = D.months.length;
-  const vals = series.flatMap(s => s.values).filter(v => v != null);
-  if (!vals.length) return '<p class="note">No data.</p>';
-  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo || hi * .05) * .15; lo -= pad; hi += pad;
-  const x = i => P.l + i * (W - P.l - P.r) / (n - 1), y = v => h - P.b - (v - lo) / (hi - lo) * (h - P.t - P.b);
-  const path = s => s.reduce((a, v, i) => v == null ? a : a + (s[i-1] == null ? ' M' : ' L') + x(i).toFixed(1) + ',' + y(v).toFixed(1), '');
-  const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
-  const years = D.months.map((m, i) => [m, i]).filter(([m]) => m.endsWith('-01'));
-  return `<svg viewBox="0 0 ${W} ${h}" width="100%">
-    ${ticks.map(t => `<line x1="${P.l}" x2="${W-P.r}" y1="${y(t)}" y2="${y(t)}" stroke="#eef0f3"/><text x="${P.l-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="#6b7280">${fmt(t)}</text>`).join('')}
-    ${years.map(([m, i]) => `<text x="${x(i)}" y="${h-6}" font-size="11" fill="#6b7280">${m.slice(0,4)}</text>`).join('')}
-    ${series.map(s => `<path d="${path(s.values)}" fill="none" stroke="${s.colour}" stroke-width="2.2" ${s.dash ? 'stroke-dasharray="4 3"' : ''}/>`).join('')}</svg>`;
-}
-
-function pages() {
-  // Trends
-  const cci = D.months.map(m => { const r = D.cci.find(c => c.month.startsWith(m)); return r ? r.cost : null; });
-  document.getElementById('cci-chart').innerHTML = lineChart([{ values:cci, colour:'#f29d1f' }], { h:220, W:900 });
-  const tr = Object.fromEntries(D.trend.map(r => [r.item, r.pct_per_year]));
-  document.getElementById('item-charts').innerHTML = D.items.map(it => { const t = tr[it];
-    return `<div class="panel"><h3>${it} ${t == null ? '' : `<span class="${t > 0 ? 'up' : 'down'}" style="float:right">${t > 0 ? '+' : ''}${t}% / year</span>`}</h3>
-      ${lineChart([{ values:D.median[it], colour:'#f29d1f' }], { W:360, h:170 })}</div>`; }).join('');
-  // Ranking
-  const ranked = G.features.filter(f => f.properties.index).sort((a,b) => a.properties.index - b.properties.index);
-  const table = q => { const rows = ranked.filter(f => { const p = f.properties;
-      return !q || (p.name + ' ' + p.district + ' ' + p.type).toLowerCase().includes(q.toLowerCase()); });
-    document.getElementById('rank-table').innerHTML = `<tr><th>#</th><th>Shop</th><th>Type</th><th>District</th><th>Tier</th><th style="text-align:right">vs median</th></tr>` +
-      rows.map(f => { const p = f.properties, d = Math.round((p.index - 1) * 1000) / 10;
-        return `<tr class="go" onclick="goShop(${p.code})"><td class="note">${ranked.indexOf(f) + 1}</td><td><b>${p.name}</b></td><td>${p.type}</td><td>${p.district}</td>
-          <td><span class="tag" style="background:${TIER_COL[p.tier]}">${p.tier}</span></td><td class="r ${d < 0 ? 'down' : 'up'}">${d > 0 ? '+' : ''}${d}%</td></tr>`; }).join(''); };
-  table(''); document.getElementById('q2').oninput = e => table(e.target.value);
-  // Festivals
-  const when = { 'Chinese New Year':'January or February', 'Hari Raya Aidilfitri':'March to May (moves each year)', 'Deepavali':'October or November' };
-  document.getElementById('fest').innerHTML = D.festival.map(r => { const big = Math.abs(r.pct_effect) >= 1;
-    return `<div class="fcard"><div class="q" style="font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)">${r.festival} · ${when[r.festival] || ''}</div>
-      <div class="big ${r.pct_effect > 0 ? 'up' : 'down'}">${r.pct_effect > 0 ? '+' : ''}${r.pct_effect}%</div>
-      <span class="verdict ${big ? 'warn' : 'ok'}">${big ? `<svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Stock up earlier` : `<svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>No need to buy early`}</span>
-      <p class="note" style="margin-top:10px">${big ? 'Prices in the 3 weeks before were clearly higher than usual. Part of this may be other year-end rises, such as eggs.' : 'No real rise before this festival.'}</p></div>`; }).join('');
-}
-
-async function init() {
-  [D, G, B] = await Promise.all(['data/summary.json', 'data/shops.geojson', 'data/districts.geojson'].map(u => fetch(u).then(r => r.json())));
-  // PriceCatcher still lists some Lotus's hypermarkets by their old Tesco name
-  G.features.forEach(f => { const p = f.properties; p.raw = p.name;
-    if (/^TESCO\b/.test(p.name)) p.name = p.name.replace(/^TESCO( EXTRA)?/, "LOTUS'S") + ' (ex-Tesco)'; });
-  decisions();
-  document.body.classList.add('nl');
-  const pad = () => map.easeTo({ padding:{ right: document.body.classList.contains('nr') || innerWidth <= 1100 ? 0 : 356, left:0, top:0, bottom:60 }, duration:300 });
-  window.mapPad = pad; pad();
-  new ResizeObserver(() => map.resize()).observe(document.getElementById('map'));
-  if (innerWidth <= 1100) document.body.classList.add('nr');
-  document.getElementById('rmode').onclick = e => { const b = e.target.closest('button'); if (!b) return; RM_MODE = b.dataset.m;
-    document.querySelectorAll('#rmode button').forEach(x => x.classList.toggle('on', x === b)); render(); };
-  document.getElementById('rtabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-    document.querySelectorAll('#rtabs button').forEach(x => x.classList.toggle('on', x === b));
-    document.querySelectorAll('.tabp').forEach(p => p.classList.toggle('on', p.id === 'tp-' + b.dataset.t)); };
-  if (!localStorage.getItem('capen-help')) help(true);
-  pages();
-  initPlanner();
-  initExec();
-  document.getElementById('near').onclick = () => locate(() => { if (document.body.classList.contains('nr')) side('nr');
-    map.flyTo({ center:[ME.lon, ME.lat], zoom:13 }); render(); });
-  window.onhashchange = route; route();
-  document.getElementById('nav').onclick = e => { const a = e.target.closest('a[data-v]'); if (a) location.hash = a.dataset.v; };
-  const q = document.getElementById('q'), res = document.getElementById('results');
-  q.oninput = () => { const t = q.value.trim().toLowerCase().replace(/lotus'?s?/, 'lotus');
-    if (t.length < 2) { res.className = 'card'; return; }
-    const words = t.split(/\s+/);
-    const hit = G.features.filter(f => { const p = f.properties, h = (p.name + ' ' + p.raw + ' ' + p.district + ' ' + p.type).toLowerCase().replace(/lotus'?s?/g, 'lotus');
-      return words.every(w => h.includes(w)); }).slice(0, 8);
-    res.innerHTML = hit.length ? hit.map(f => `<div data-c="${f.properties.code}">${f.properties.name}<small>${f.properties.type} · ${f.properties.district} · ${f.properties.tier}</small></div>`).join('')
-      : '<div class="note">No shop found</div>';
-    res.className = 'card on'; };
-  res.onclick = e => { const d = e.target.closest('[data-c]'); if (!d) return; res.className = 'card'; q.value = ''; goShop(+d.dataset.c); };
-  S.item = D.items.includes('Eggs grade B x30') ? 'Eggs grade B x30' : D.items[0];
-  S.t = D.months.length - 1;
-  const uniq = k => [...new Set(G.features.map(f => f.properties[k]))].sort();
-  checks('f-tier', 'tier', ['Budget','Mid-range','Premium','Not ranked']);
-  checks('f-type', 'type', uniq('type'));
-  checks('f-district', 'district', uniq('district'));
-  document.getElementById('item').innerHTML = `<option value="__all__">All ingredients (Basket)</option>` + D.items.map(i => `<option value="${i}" ${i===S.item?'selected':''}>${i}</option>`).join('');
-  document.getElementById('item').onchange = e => {
-    if (e.target.value === '__all__') {
-      S.mode = 'tier'; RM_MODE = 'basket';
-      document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'tier'));
-      document.querySelectorAll('#rmode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'basket'));
-      render();
-    } else setItem(e.target.value);
-  };
-  document.getElementById('mode').onclick = e => { if (!e.target.dataset.m) return; S.mode = e.target.dataset.m;
-    [...e.currentTarget.children].forEach(b => b.classList.toggle('on', b === e.target)); render(); };
-  const sl = document.getElementById('slider'); sl.max = D.months.length - 1; sl.value = S.t;
-  sl.oninput = () => { S.t = +sl.value; render(); };
-  let timer = null; const play = document.getElementById('play');
-  play.onclick = () => { if (timer) { clearInterval(timer); timer = null; play.innerHTML = '<svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v14l11-7z" fill="currentColor"/></svg>'; return; }
-    play.innerHTML = '<svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg>'; timer = setInterval(() => { S.t = (S.t + 1) % D.months.length; sl.value = S.t; render(); }, 500); };
-  bars('by-type', D.cci_type, 'premise_type');
-  bars('by-district', D.cci_district, 'district');
-  document.getElementById('trend').innerHTML = D.trend.map(r => `<div class="bar"><span>${r.item}</span>
-    <span style="color:${r.pct_per_year > 0 ? 'var(--premium)' : 'var(--budget)'}">${r.pct_per_year > 0 ? '+' : ''}${r.pct_per_year}%</span></div>`).join('');
-  document.getElementById('rank').onclick = e => { const li = e.target.closest('li[data-c]'); if (!li) return;
-    const f = G.features.find(f => f.properties.code === +li.dataset.c);
-    map.flyTo({ center:f.geometry.coordinates, zoom:14 }); showShop(+li.dataset.c); };
-
-  map.addSource('districts', { type:'geojson', data:B });
-  map.addLayer({ id:'d-fill', type:'fill', source:'districts', paint:{ 'fill-color':['get','fill'], 'fill-opacity':.78 } });
-  map.addLayer({ id:'d-line', type:'line', source:'districts', paint:{ 'line-color':'#fff', 'line-width':2 } });
-  map.addLayer({ id:'d-label', type:'symbol', source:'districts', layout:{ visibility:'none', 'text-field':['get','label'], 'text-size':12,
-    'text-font':['Open Sans Bold'] }, paint:{ 'text-color':'#3b3f45', 'text-halo-color':'#fff', 'text-halo-width':1.5 } });
-  document.getElementById('ly-d').onchange = e => { ['d-fill','d-line'].forEach(l => map.setLayoutProperty(l, 'visibility', e.target.checked ? 'visible' : 'none')); render(); };
-  document.getElementById('ly-s').onchange = e => ['shops','sel'].forEach(l => map.setLayoutProperty(l, 'visibility', e.target.checked ? 'visible' : 'none')) || callout(LF);
-  map.addSource('shops', { type:'geojson', data:{ type:'FeatureCollection', features:[] } });
-  map.addLayer({ id:'shops', type:'circle', source:'shops', paint:{
-    'circle-color':['get','colour'], 'circle-stroke-color':'#fff', 'circle-stroke-width':1.5,
-    'circle-radius':['interpolate',['linear'],['zoom'], 9, 4, 14, 9], 'circle-opacity':.9 } });
-  map.addLayer({ id:'sel', type:'circle', source:'shops', filter:['==',['get','code'],-1], paint:{
-    'circle-color':'transparent', 'circle-stroke-color':'#1f2328', 'circle-stroke-width':2.5,
-    'circle-radius':['interpolate',['linear'],['zoom'], 9, 8, 14, 14] } });
-  const pop = new maplibregl.Popup({ closeButton:false, offset:10 });
-  map.on('mousemove', 'shops', e => { map.getCanvas().style.cursor = 'pointer'; const p = e.features[0].properties;
-    pop.setLngLat(e.lngLat).setHTML(`<b>${p.name}</b><br><span class="note">${p.type} · ${p.tier}</span>` +
-      (p.price && p.price !== 'null' ? `<br>${S.item}: ${rm(+p.price)}` : '')).addTo(map); });
-  map.on('mouseleave', 'shops', () => { map.getCanvas().style.cursor = ''; pop.remove(); });
-  map.on('click', 'shops', e => { if (document.body.classList.contains('nr')) side('nr'); showShop(e.features[0].properties.code); });
-  render();
-}
-
-map = new maplibregl.Map({ container:'map', center:[100.38, 5.36], zoom:10.3,
-  style:'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json', attributionControl:{ compact:true } });
-map.addControl(new maplibregl.NavigationControl({ showCompass:false }), 'bottom-left');
-map.on('load', init);
-</script>
+<dialog id="help" aria-labelledby="help-t">
+  <button type="button" class="icon-btn" data-help-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <h2 id="help-t">How to read the map</h2>
+  <dl>
+    <div><dt id="help-tiers"></dt><dd>Each dot is a shop where KPDN checks prices. A ring with a number stands for that many shops close together, split by price; select it to zoom in. Budget shops average 8.5% below a typical Penang shop, Premium 8.5% above. Shops that sell fewer than 6 of the 9 ingredients are not ranked.</dd></div>
+    <div><dt>Location</dt><dd>A solid dot is at the shop’s exact address. A dashed ring means only the street or area is known.</dd></div>
+    <div><dt>Districts<span id="help-ramp"></span></dt><dd>A darker district has a dearer basket.</dd></div>
+    <div><dt>One ingredient</dt><dd>Pick it, then colour shops by this item’s price. Teal is below the Penang median that month, red is above.</dd></div>
+    <div><dt>Months</dt><dd>The slider runs from January 2023 to December 2026. The line above it is the median price of the ingredient you picked.</dd></div>
+    <div><dt>Comparing</dt><dd>Select a dot to see that shop’s prices, then compare it with another shop.</dd></div>
+  </dl>
+  <p class="note">Tesco hypermarkets became Lotus’s in 2021, but PriceCatcher still lists some under the old name. They appear here as Lotus’s.</p>
+</dialog>
 </body>
 </html>

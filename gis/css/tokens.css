@@ -1,0 +1,58 @@
+/* Capen design tokens. The reasoning behind each one is in docs/DESIGN_SYSTEM.md. */
+
+/* Until Mona Sans arrives, headings use a condensed system face so the layout does not jump */
+@font-face { font-family:"Capen Narrow"; src:local("HelveticaNeue-CondensedBold"), local("Arial Narrow Bold"), local("Roboto Condensed Bold"), local("Arial Narrow"); font-weight:600 800; }
+
+:root {
+  /* colour: surfaces and ink */
+  --pine:#0c3a31;        /* header, hero, shelf strip */
+  --pine-deep:#072820;
+  --pine-line:#2c5a4f;
+  --paper:#fff;
+  --mist:#eff4f2;        /* quiet bands, hover */
+  --line:#d7dfdb;        /* hairlines */
+  --edge:#82938d;        /* control borders, 3:1 on white */
+  --ink:#10231f;
+  --muted:#52635e;
+  --on-pine:#c9ddd6;     /* secondary text on pine */
+
+  /* colour: meaning */
+  --leaf:#00705a;        /* links, buttons, focus */
+  --leaf-soft:#e1f0ec;
+  --best:#ffd43a;        /* the best price, and nothing else */
+  --best-edge:#e0b012;
+  --down:#00705a;        /* cheaper than the median */
+  --up:#b53719;          /* dearer than the median */
+
+  /* type: one family, two widths. Condensed speaks in headings and prices, normal width does the reading */
+  --text:"Mona Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display:"Mona Sans", "Capen Narrow", system-ui, sans-serif;
+  --t-xs:13px; --t-s:14.5px; --t-m:16px; --t-l:18px; --t-xl:22px;
+  --t-h2:clamp(28px, 2.7vw, 38px);
+  --t-h1:clamp(36px, 4.2vw, 58px);
+  --t-hero:clamp(42px, 5.6vw, 82px);
+
+  /* space: 4px base */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:72px; --s9:112px;
+  --block:clamp(56px, 7.5vw, 112px);      /* between page sections */
+  --gutter:clamp(18px, 4vw, 56px);        /* page side margin */
+  --wrap:1240px;
+
+  /* shape */
+  --r-ticket:3px; --r:6px; --r-sheet:14px;
+  --float:0 1px 2px rgba(7,40,32,.16), 0 6px 20px rgba(7,40,32,.14);
+
+  /* motion */
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --ease-sheet:cubic-bezier(.32,.72,0,1);
+  --fast:140ms; --base:200ms; --slow:450ms;
+
+  --bar:60px;            /* header height */
+  --tabs:0px;            /* phone tab bar height */
+}
+
+/* Large desktops: the page grows with the screen instead of floating in the middle of it */
+@media (min-width:1680px) {
+  :root { --wrap:1440px; --t-s:15.5px; --t-m:17px; --t-l:20px; --t-xl:24px; --t-h2:44px; --t-h1:68px; --t-hero:100px; --bar:68px; }
+}

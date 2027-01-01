@@ -85,16 +85,38 @@ Festival dates (Chinese New Year, Hari Raya Aidilfitri, Deepavali, 2023 to 2026)
 
 ## Interactive map (GIS)
 
-`gis/index.html` is a web map of the results, built with MapLibre GL. It shows every shop coloured by its
+`gis/index.html` is a web map of the results, built with MapLibre GL on a street map of OpenStreetMap data.
+The tiles come from OpenFreeMap, which is free and needs no key, and the style is our own (`gis/js/basemap.js`). It shows every shop coloured by its
 K-means price tier or by the price of one ingredient relative to the Penang median, with the five districts
-filled by basket cost. A time slider steps through the months from 2023 to 2026, and clicking a shop shows
+filled by basket cost. The map data uses the same outlier rule as `01_eda_cafe_cost_index.R`. A time slider steps through the months from 2023 to 2026, and clicking a shop shows
 its price history and last known prices.
 
 ```
-python gis/geocode.py      # geocode shop addresses with OpenStreetMap (cached)
-python gis/build_data.py   # build gis/data/shops.geojson and summary.json
+python gis/build_data.py        # build gis/data/shops.geojson and summary.json
+python gis/build_geography.py   # only to refresh district outlines and place names from OpenStreetMap
 cd gis && python -m http.server 8351
 ```
 
-Then open http://127.0.0.1:8351. Shop locations come from the PriceCatcher address; about a quarter could
-not be geocoded and are placed near their district centre. District boundaries: geoBoundaries (CC BY 4.0).
+Then open http://127.0.0.1:8351 (opening `index.html` directly as a file does not work, because the page loads its data).
+
+| File | What it holds |
+|---|---|
+| `gis/index.html` | Page structure and the shared icons |
+| `gis/css/tokens.css` | Colours, type, spacing and motion values; see `docs/DESIGN_SYSTEM.md` |
+| `gis/css/base.css`, `components.css`, `pages.css`, `map.css` | Page frame, shared components, single pages, map page |
+| `gis/js/core.js` | Shared state, data loading, price and basket helpers |
+| `gis/js/charts.js` | Dot plots and line charts |
+| `gis/js/pages.js` | Overview, trends and ranking pages |
+| `gis/js/planner.js` | Shopping planner |
+| `gis/js/map.js` | Map layers, filters, search, shop details, comparison |
+| `gis/js/basemap.js` | Street map style and tile source |
+| `gis/js/marks.js` | Shop markers, drawn as images for the map |
+| `gis/js/main.js` | Start-up and navigation |
+
+PriceCatcher has addresses but no coordinates. `gis/data/location_fixes.csv` holds one checked position per shop with its
+OpenStreetMap source: 99 shops are exact (the shop, building or house number is mapped) and 70 are approximate (only the
+street or area is known), with a radius that covers where the shop can be. Nothing is placed at random: the build stops if a
+shop has no entry. `gis/geocode.py` and `geocode_cache.csv` are the older automatic result, kept for reference.
+
+Street map, outlines and place names: © OpenStreetMap contributors (ODbL), tiles by OpenFreeMap © OpenMapTiles. Overview
+district shapes: geoBoundaries (CC BY 4.0).

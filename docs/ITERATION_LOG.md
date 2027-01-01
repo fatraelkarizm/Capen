@@ -256,3 +256,19 @@ reproduce).
 **Result.** Report complete in content: 27 pages including cover and Appendix A; still over the
 20-page guide, so trimming (iteration 6 plan) is the next step. The AI-evaluation cases must be
 checked by the group against what each member actually did before submission.
+
+---
+
+## Iteration 15 · 2027-01-01 · Report: trimmed to the page guide
+
+**Gap.** The main text ran to about 25 pages (cover and appendices excluded); the brief
+recommends 12–20.
+
+**Action.** Moved all nine code and console-output blocks from Sections 1–3 to a new Appendix B
+(each place in the text now says "Code: Appendix B.n"), keeping only the one-line model formula
+in Section 3.4. Figures scaled down (full 64%, half 46% of the text width), the forced page
+breaks before Sections 3 and 4 removed, line height 1.3 → 1.22 and table cell padding reduced.
+Font sizes (Calibri 12pt, tables 12pt) unchanged, so the A02 format is kept.
+
+**Result.** Main text from Introduction to the end of References: 20 pages (pages 2–21 of the
+PDF); cover, Appendix A and Appendix B come on top of that.

@@ -6,7 +6,7 @@
 <style>
   @page { size: A4; margin: 2.54cm; }
   html, body { margin: 0; padding: 0; }
-  body { font-family: Calibri, sans-serif; font-size: 12pt; line-height: 1.3; color: #000; text-align: justify; }
+  body { font-family: Calibri, sans-serif; font-size: 12pt; line-height: 1.22; color: #000; text-align: justify; }
   h1 { font-family: Cambria, serif; font-size: 14pt; font-weight: bold; margin: 16pt 0 6pt; text-align: left; break-after: avoid; }
   h1:first-child { margin-top: 0; }
   h2 { font-family: Cambria, serif; font-size: 12pt; font-weight: bold; margin: 10pt 0 4pt; text-align: left; break-after: avoid; }
@@ -14,14 +14,14 @@
   ul, ol { margin: 0 0 6pt; padding-left: 0.65cm; }
   li { margin-bottom: 2pt; }
   figure { margin: 6pt 0 8pt; text-align: center; break-inside: avoid; }
-  figure img { width: 100%; display: block; margin: 0 auto; }
-  figure.half img { width: 75%; }
+  figure img { width: 64%; display: block; margin: 0 auto; }
+  figure.half img { width: 46%; }
   figcaption { font-size: 12pt; margin-top: 3pt; text-align: center; }
   .cap { font-weight: bold; }
   table { border-collapse: collapse; width: 100%; margin: 3pt 0 8pt; font-size: 12pt; break-inside: avoid; text-align: left; line-height: 1.2; }
   .out-label { font-size: 12pt; margin: 2pt 0 1pt; font-style: italic; }
   caption { caption-side: top; text-align: left; font-size: 12pt; margin-bottom: 3pt; }
-  th, td { border: 1px solid #555; padding: 3pt 5pt; vertical-align: top; }
+  th, td { border: 1px solid #555; padding: 2pt 5pt; vertical-align: top; }
   th { background: #e7e9ec; font-weight: bold; }
   td.n, th.n { text-align: right; white-space: nowrap; }
   pre { font-family: Consolas, monospace; font-size: 9.5pt; line-height: 1.2; background: #f6f7f8; border: 1px solid #cfd3d7; border-left: 3px solid #5b6b7b; padding: 5pt 7pt; margin: 3pt 0 8pt; white-space: pre-wrap; break-inside: avoid; text-align: left; }
@@ -62,18 +62,7 @@
 
 <h2>1.2 Exploratory analysis and cleaning shared by both problems</h2>
 <p>Script <code>01_eda_cafe_cost_index.R</code> checks data quality, cleans, and describes the data. There are <b>no missing prices</b> and <b>no duplicate</b> shop-item-day rows. We flagged as <b>outliers</b> any price below half or above twice the item's overall median, and found 12 rows, all clear typing errors: RM 1,420.00 and RM 135.50 for 30 eggs, RM 0.28 for 1 kg of sugar, RM 88.50 for a litre of fresh milk. These were removed (0.01% of rows). The 0.5x to 2x rule was chosen because genuine shop-to-shop differences stay well inside it: after cleaning, every price lies between 0.51 and 1.41 times its item's median, and 98% lie between 0.73 and 1.25. The rule therefore removes only impossible values. The clean file has <b>125,316 rows</b>.</p>
-<div class="out-label">Sample R console output (data quality checks, <code>01_eda_cafe_cost_index.R</code>):</div>
-<pre>Rows: 125327 | Shops: 169 | Items: 9 | Dates: 2023-01-01 to 2026-12-31
-Missing prices: 0
-Duplicate shop-item-day rows: 0
-Outliers removed: 12
-          date                  premise            short   price
- 5: 2026-04-17            PASARAYA GAMA Eggs grade B x30    1.99
- 6: 2026-05-18  TESCO EXTRA SEBERANG JAYA        Sugar 1kg    0.28
- 8: 2026-05-30  PASAR AWAM TASEK GELUGOR Eggs grade B x30  135.50
-11: 2026-11-02              CHOP HUP LEE Eggs grade B x30 1420.00
-12: 2026-12-28 SUGO FRESH SUPERMARKET BM Fresh milk 946ml   88.50
-... (7 more rows)</pre>
+<p class="note">Console output: Appendix B.1.</p>
 
 <table>
   <caption><span class="cap">Table 2:</span> Descriptive statistics per item after cleaning (RM).</caption>
@@ -127,30 +116,10 @@ Outliers removed: 12
 
 <h2>2.5 Implementation in R</h2>
 <p>The script uses <code>data.table</code> for data handling, base R <code>kmeans()</code> and <code>prcomp()</code>, <code>cluster::silhouette()</code> for validation, and <code>ggplot2</code> for charts. The key steps are:</p>
-<pre># relative price: shop price / Penang median for that item (step 3)
-shop_item[, rel := price / median(price), by = short]
-
-# one row per shop, one column per item; keep shops with &gt;= 6 items (step 4)
-wide &lt;- dcast(shop_item, premise_code ~ short, value.var = "rel")
-wide &lt;- wide[n_items &gt;= min_items]
-
-# fill a missing item with the shop's own average relative price (step 5)
-m &lt;- as.matrix(wide[, ..feat_cols]); shop_avg &lt;- rowMeans(m, na.rm = TRUE)
-for (j in seq_len(ncol(m))) m[is.na(m[, j]), j] &lt;- shop_avg[is.na(m[, j])]
-
-# final model: 3 clusters, best of 50 random starts
-km &lt;- kmeans(m, centers = 3, nstart = 50, iter.max = 100)</pre>
+<p class="note">Code: Appendix B.2.</p>
 <p><code>dcast()</code> reshapes the long table (one row per shop and item) into the shop × item matrix that K-means needs. Clusters are then named by their mean relative price, so that "Budget" is always the cheapest cluster whatever number K-means happens to give it:</p>
-<pre>wide[, price_index := round(rowMeans(m), 3)]       # shop's average relative price
-ord &lt;- wide[, .(idx = mean(price_index)), by = cluster][order(idx)]
-ord[, tier := c("Budget", "Mid-range", "Premium")]
-wide[ord, tier := i.tier, on = "cluster"]          # update join keeps row order</pre>
-<div class="out-label">Sample R console output (cluster sizes and price level):</div>
-<pre>        tier shops avg_price_index
-1:    Budget    32           0.915
-2: Mid-range    51           0.998
-3:   Premium    22           1.085
-Between-cluster SS / total SS: 58.8%</pre>
+<p class="note">Code: Appendix B.3.</p>
+<p class="note">Console output: Appendix B.4.</p>
 <p>The last line is an update join rather than <code>merge()</code>: <code>merge()</code> re-sorts the rows by cluster, which would break the link between <code>wide</code> and the rows of matrix <code>m</code> (see Section 5.2).</p>
 
 <h2>2.6 Evaluation</h2>
@@ -183,16 +152,7 @@ Between-cluster SS / total SS: 58.8%</pre>
   <tr><td>Minimum items 5 / 7 instead of 6</td><td>ARI 0.909 (111 shops) / 0.959 (88 shops)</td><td>The result does not hinge on the coverage threshold.</td></tr>
   <tr><td>Silhouette by tier</td><td>Budget 0.46, Mid-range 0.31, Premium 0.29; 1 shop negative</td><td>Budget is clearly separated; Mid and Premium overlap at their border.</td></tr>
 </table>
-<div class="out-label">Sample R console output (stability checks, <code>outputs/02_stability.csv</code>):</div>
-<pre>                                                  check   value
-1:                          Seeds, nstart = 1: mean ARI   0.953
-2:           Seeds, nstart = 1: runs identical to final  64.000
-3:                         Seeds, nstart = 50: mean ARI   1.000
-4:          Seeds, nstart = 50: runs identical to final 100.000
-5:                            Bootstrap (200): mean ARI   0.881
-6:                  Bootstrap (200): 5th percentile ARI   0.732
-7: Shops keeping their tier in >= 90% of bootstraps (%)  90.500
-8:                            Average silhouette, k = 3   0.350</pre>
+<p class="note">Console output: Appendix B.5.</p>
 <figure class="half"><img src="../figures/02_stability.png" alt="Bootstrap tier stability"><figcaption><span class="cap">Figure 5:</span> Share of 200 bootstrap refits in which each shop keeps its tier.</figcaption></figure>
 <p><b>d. What the evaluation indicates:</b> The tiers are reproducible and robust to resampling and to the threshold, so they can be used. The moderate silhouette tells us how to read them: shop prices lie on a continuous scale from cheap to dear, and K-means cuts that scale into three bands rather than discovering three sharply distinct kinds of shop. Shops near a band edge (low tier stability, listed with a <code>tier_stability</code> column in <code>outputs/02_shop_tiers.csv</code>) should be treated as borderline. Figure 6 projects the shops onto the first two principal components for display; PC1 explains 61% of the variance and correlates at −0.997 with the shop's price index, so it is essentially the overall price level; this again supports the banding reading.</p>
 <figure class="half"><img src="../figures/02_clusters_pca.png" alt="PCA of shops coloured by tier"><figcaption><span class="cap">Figure 6:</span> Shops on the first two principal components, coloured by tier (display only).</figcaption></figure>
@@ -225,7 +185,7 @@ Between-cluster SS / total SS: 58.8%</pre>
 <p><b>d. Results vs conclusions:</b> The clustering shows <i>which shops had lower shelf prices</i> in the second half of 2026. It does not show that a café's total cost is lower there: travel time, bulk discounts, delivery and product availability are outside the data. It also does not show <i>why</i> chains are cheaper.</p>
 <p><b>e. Limitations and improvements:</b> Tiers are based on six months of data and on surveyed shops only; prices change, so the analysis should be re-run periodically (the scripts make this a single command). Missing items were imputed from the shop's average, which may flatter a shop that is cheap on what it stocks. K-means assumes spherical clusters; with a continuous price scale a simpler quantile banding of the price index would give similar tiers, and K-means' added value is mainly that it uses the full item profile. Weighting items by how much a café actually buys would make the index more realistic.</p>
 
-<h1 class="pb">3. Analytical Problem 2: When Do Café Ingredient Prices Rise?</h1>
+<h1>3. Analytical Problem 2: When Do Café Ingredient Prices Rise?</h1>
 
 <h2>3.1 Problem formulation</h2>
 <p><b>a. Background:</b> Problem 1 tells a café <i>where</i> to buy. The other half of purchasing is <i>when</i>: ingredients such as Nescafe, Milo and eggs change price over time, and Malaysians widely believe that prices go up before festivals, when household demand peaks. A café that stocks up at the wrong time pays more for the same goods.</p>
@@ -262,38 +222,12 @@ Between-cluster SS / total SS: 58.8%</pre>
 
 <h2>3.5 Implementation in R</h2>
 <p>The script <code>03_problem2_regression_when_prices_rise.R</code> uses base R <code>lm()</code>, <code>data.table</code>, <code>ggplot2</code>, and three packages for the diagnostics: <code>sandwich</code> (clustered standard errors), <code>lmtest</code> (Breusch-Pagan test, coefficient tests) and <code>car</code> (variance inflation factors).</p>
-<pre># festival run-up: tag the N days before (and including) each festival
-tag_festival &lt;- function(dates, days_before) {
-  out &lt;- rep("None", length(dates))
-  for (i in seq_len(nrow(festivals))) {
-    hit &lt;- dates &gt;= festivals$date[i] - days_before &amp; dates &lt;= festivals$date[i]
-    out[hit] &lt;- festivals$festival[i]
-  }
-  factor(out, levels = c("None", "Chinese New Year", "Hari Raya Aidilfitri", "Deepavali"))
-}
-d[, years := as.numeric(date - as.Date("2023-01-01")) / 365.25]
-
-train &lt;- d[year(date) &lt;= 2025]; test &lt;- d[year(date) == 2026]
-model &lt;- lm(log(price) ~ short + short:years + festival + premise_type + district, data = train)</pre>
+<p class="note">Code: Appendix B.6.</p>
 <p>Predictions are made on the log scale and converted back to ringgit with a smearing correction, because exp(mean of log) underestimates the mean price:</p>
-<pre>smear &lt;- mean(exp(residuals(model)))
-pred_test &lt;- exp(predict(model, newdata = test)) * smear</pre>
+<p class="note">Code: Appendix B.7.</p>
 <p>The robustness checks are three lines. <code>vcovCL()</code> computes a covariance matrix that allows errors to be correlated within a shop and to differ in variance; <code>coeftest()</code> recomputes the tests with it:</p>
-<pre>bp &lt;- lmtest::bptest(model)                                  # heteroskedasticity
-vif_tab &lt;- car::vif(lm(log(price) ~ short + years + festival + premise_type + district,
-                       data = train))                        # multicollinearity
-ct &lt;- lmtest::coeftest(model, vcov. = sandwich::vcovCL(model, cluster = ~premise_code,
-                                                       type = "HC1"))</pre>
-<div class="out-label">Sample R console output (model summary and diagnostics):</div>
-<pre>Train rows: 81673 | Test rows: 43642
-Residual standard error: 0.07686 on 81644 degrees of freedom
-Multiple R-squared:  0.9866,  Adjusted R-squared:  0.9866
-                                   check  value
-1:               Breusch-Pagan statistic 9829.5
-2:                 Breusch-Pagan p-value    0.0
-3:                  Largest adjusted GVIF  1.059
-4: Median SE inflation from clustering (x)   4.3
-5:                      Shops (clusters)   164</pre>
+<p class="note">Code: Appendix B.8.</p>
+<p class="note">Console output: Appendix B.9.</p>
 
 <h2>3.6 Evaluation</h2>
 <p><b>a. Goodness of fit:</b> R² is the share of the variance of log(price) explained by the model. The headline R² is 0.987, but this figure is misleading: almost all of it comes from the item dummies, because "Nescafe costs more than sugar" explains most of the variation in price. To measure what the model adds, we compared it with a model that knows only the item: the <b>within-item R²</b> = 1 − SSE(full) / SSE(item only) = <b>0.186</b>. Trend, festival, shop type and district explain about 19% of the price variation that remains once the item is known; the rest is shop-specific pricing the model does not capture.</p>
@@ -365,7 +299,7 @@ Multiple R-squared:  0.9866,  Adjusted R-squared:  0.9866
 <p><b>d. Results vs conclusions:</b> The regression shows <i>associations</i>. Higher prices before Deepavali do not prove that the festival causes them; the overlap with year-end egg price movements is a plausible alternative. The shop-type effects compare shop types on average and say nothing about a specific shop, which is what Problem 1 is for.</p>
 <p><b>e. Limitations and improvements:</b> A shop fixed effect (or a mixed model with a random effect per shop) would model each shop's own price level and should improve forecasts toward the last-price baseline. Rolling-origin validation (train 2023 → test 2024, train 2023–24 → test 2025, and so on) would test the model over several years. Adding a month-of-year term would separate the Deepavali window from general year-end seasonality. Weighting observations so that heavily surveyed items (eggs) do not dominate the shared effects would also make the festival and shop-type estimates more representative of the whole basket.</p>
 
-<h1 class="pb">4. Discussion</h1>
+<h1>4. Discussion</h1>
 
 <h2>4.1 Summary of key findings</h2>
 <p>The two problems answer the two halves of a café's purchasing decision, <i>where</i> and <i>when</i>, from the same PriceCatcher data.</p>
@@ -450,6 +384,89 @@ Multiple R-squared:  0.9866,  Adjusted R-squared:  0.9866
   <tr><td><code>outputs/</code>, <code>figures/</code></td><td>All tables and charts quoted in this report.</td></tr>
 </table>
 <p><b>To reproduce:</b> install R 4.6 or later, open the project folder and run <code>Rscript run_all.R</code>. Missing packages are installed automatically by <code>R/common.R</code>. The run takes a few minutes and rewrites <code>outputs/</code> and <code>figures/</code>; a clean run produced files identical to those in the submission.</p>
+
+<h1 class="pb">Appendix B: R Code Excerpts and Console Output</h1>
+<p>Excerpts referred to in the main text, in order. The complete scripts are submitted with the report (Appendix A).</p>
+<div style="break-inside:avoid"><div class="out-label">B.1 · Section 1.2 · Sample R console output (data quality checks, 01_eda_cafe_cost_index.R)</div>
+<pre>Rows: 125327 | Shops: 169 | Items: 9 | Dates: 2023-01-01 to 2026-12-31
+Missing prices: 0
+Duplicate shop-item-day rows: 0
+Outliers removed: 12
+          date                  premise            short   price
+ 5: 2026-04-17            PASARAYA GAMA Eggs grade B x30    1.99
+ 6: 2026-05-18  TESCO EXTRA SEBERANG JAYA        Sugar 1kg    0.28
+ 8: 2026-05-30  PASAR AWAM TASEK GELUGOR Eggs grade B x30  135.50
+11: 2026-11-02              CHOP HUP LEE Eggs grade B x30 1420.00
+12: 2026-12-28 SUGO FRESH SUPERMARKET BM Fresh milk 946ml   88.50
+... (7 more rows)</pre></div>
+<div style="break-inside:avoid"><div class="out-label">B.2 · Section 2.5 · R code</div>
+<pre># relative price: shop price / Penang median for that item (step 3)
+shop_item[, rel := price / median(price), by = short]
+
+# one row per shop, one column per item; keep shops with &gt;= 6 items (step 4)
+wide &lt;- dcast(shop_item, premise_code ~ short, value.var = "rel")
+wide &lt;- wide[n_items &gt;= min_items]
+
+# fill a missing item with the shop's own average relative price (step 5)
+m &lt;- as.matrix(wide[, ..feat_cols]); shop_avg &lt;- rowMeans(m, na.rm = TRUE)
+for (j in seq_len(ncol(m))) m[is.na(m[, j]), j] &lt;- shop_avg[is.na(m[, j])]
+
+# final model: 3 clusters, best of 50 random starts
+km &lt;- kmeans(m, centers = 3, nstart = 50, iter.max = 100)</pre></div>
+<div style="break-inside:avoid"><div class="out-label">B.3 · Section 2.5 · R code</div>
+<pre>wide[, price_index := round(rowMeans(m), 3)]       # shop's average relative price
+ord &lt;- wide[, .(idx = mean(price_index)), by = cluster][order(idx)]
+ord[, tier := c("Budget", "Mid-range", "Premium")]
+wide[ord, tier := i.tier, on = "cluster"]          # update join keeps row order</pre></div>
+<div style="break-inside:avoid"><div class="out-label">B.4 · Section 2.5 · Sample R console output (cluster sizes and price level)</div>
+<pre>        tier shops avg_price_index
+1:    Budget    32           0.915
+2: Mid-range    51           0.998
+3:   Premium    22           1.085
+Between-cluster SS / total SS: 58.8%</pre></div>
+<div style="break-inside:avoid"><div class="out-label">B.5 · Section 2.6 · Sample R console output (stability checks, outputs/02_stability.csv)</div>
+<pre>                                                  check   value
+1:                          Seeds, nstart = 1: mean ARI   0.953
+2:           Seeds, nstart = 1: runs identical to final  64.000
+3:                         Seeds, nstart = 50: mean ARI   1.000
+4:          Seeds, nstart = 50: runs identical to final 100.000
+5:                            Bootstrap (200): mean ARI   0.881
+6:                  Bootstrap (200): 5th percentile ARI   0.732
+7: Shops keeping their tier in >= 90% of bootstraps (%)  90.500
+8:                            Average silhouette, k = 3   0.350</pre></div>
+<div style="break-inside:avoid"><div class="out-label">B.6 · Section 3.5 · R code</div>
+<pre># festival run-up: tag the N days before (and including) each festival
+tag_festival &lt;- function(dates, days_before) {
+  out &lt;- rep("None", length(dates))
+  for (i in seq_len(nrow(festivals))) {
+    hit &lt;- dates &gt;= festivals$date[i] - days_before &amp; dates &lt;= festivals$date[i]
+    out[hit] &lt;- festivals$festival[i]
+  }
+  factor(out, levels = c("None", "Chinese New Year", "Hari Raya Aidilfitri", "Deepavali"))
+}
+d[, years := as.numeric(date - as.Date("2023-01-01")) / 365.25]
+
+train &lt;- d[year(date) &lt;= 2025]; test &lt;- d[year(date) == 2026]
+model &lt;- lm(log(price) ~ short + short:years + festival + premise_type + district, data = train)</pre></div>
+<div style="break-inside:avoid"><div class="out-label">B.7 · Section 3.5 · R code</div>
+<pre>smear &lt;- mean(exp(residuals(model)))
+pred_test &lt;- exp(predict(model, newdata = test)) * smear</pre></div>
+<div style="break-inside:avoid"><div class="out-label">B.8 · Section 3.5 · R code</div>
+<pre>bp &lt;- lmtest::bptest(model)                                  # heteroskedasticity
+vif_tab &lt;- car::vif(lm(log(price) ~ short + years + festival + premise_type + district,
+                       data = train))                        # multicollinearity
+ct &lt;- lmtest::coeftest(model, vcov. = sandwich::vcovCL(model, cluster = ~premise_code,
+                                                       type = "HC1"))</pre></div>
+<div style="break-inside:avoid"><div class="out-label">B.9 · Section 3.5 · Sample R console output (model summary and diagnostics)</div>
+<pre>Train rows: 81673 | Test rows: 43642
+Residual standard error: 0.07686 on 81644 degrees of freedom
+Multiple R-squared:  0.9866,  Adjusted R-squared:  0.9866
+                                   check  value
+1:               Breusch-Pagan statistic 9829.5
+2:                 Breusch-Pagan p-value    0.0
+3:                  Largest adjusted GVIF  1.059
+4: Median SE inflation from clustering (x)   4.3
+5:                      Shops (clusters)   164</pre></div>
 
 </body>
 </html>

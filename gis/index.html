@@ -319,7 +319,7 @@
 <div id="v-map" class="view">
 <aside id="left">
   <h2 style="margin-top:0">Filters<button class="side-x" title="Close filters" onclick="side('nl')"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></h2>
-  <p class="sub">Café ingredient prices at 169 Penang shops, 2023 to 2026 (PriceCatcher, KPDN)</p>
+  <p class="sub">169 Penang shops · 2023–2026 (KPDN)</p>
 
   <h2>Colour shops by</h2>
   <div class="seg" id="mode"><button data-m="tier" class="on">Price tier</button><button data-m="item">Item price</button></div>
@@ -330,7 +330,7 @@
   <h2>Price tier (K-means)</h2><div id="f-tier"></div>
   <h2>Shop type</h2><div id="f-type"></div>
   <h2>District</h2><div id="f-district"></div>
-  <p class="note" style="margin-top:20px">Shop locations come from geocoding the PriceCatcher address with OpenStreetMap. Where the address could not be found, the shop sits near its postcode or district centre.</p>
+  <p class="note" style="margin-top:16px">Locations geocoded via OpenStreetMap (approx. if unmatched).</p>
 </aside>
 
 <div id="map">
@@ -945,7 +945,17 @@ function supplier() {
 }
 function initExec() {
   const opts = D.items.map(i => `<option>${i}</option>`).join('');
-  document.querySelectorAll('.item-sel').forEach(el => { el.innerHTML = opts; el.onchange = e => setItem(e.target.value); });
+  document.querySelectorAll('.item-sel').forEach(el => {
+    el.innerHTML = `<option value="__all__">All ingredients (Basket)</option>` + opts;
+    el.onchange = e => {
+      if (e.target.value === '__all__') {
+        S.mode = 'tier'; RM_MODE = 'basket';
+        document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'tier'));
+        document.querySelectorAll('#rmode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'basket'));
+        location.hash = 'map'; render();
+      } else setItem(e.target.value);
+    };
+  });
   document.querySelectorAll('.snap').forEach(el => el.textContent = mlabel(D.months[D.months.length - 1]));
   document.getElementById('c-range').oninput = supplier; document.getElementById('q3').oninput = supplier;
   setItem(S.item || (D.items.includes('Eggs grade B x30') ? 'Eggs grade B x30' : D.items[0]));

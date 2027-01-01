@@ -192,7 +192,10 @@
   .bar { display:flex; align-items:center; gap:8px; margin:4px 0; }
   .bar span:first-child { width:130px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .bar .b { height:8px; border-radius:4px; background:var(--accent-hi); }
-  #shop { display:none; } #shop.on { display:block; }
+  #shop { display:none; position:absolute; right:372px; bottom:96px; z-index:7; width:min(340px, calc(100% - 40px)); max-height:calc(100% - 180px); overflow-y:auto;
+    background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px rgba(15,23,42,.16); padding:16px 18px; }
+  #shop.on { display:block; } body.nr #shop { right:16px; }
+  @media (max-width:1100px) { #shop { right:16px; bottom:92px; width:min(340px, calc(100% - 32px)); } }
   .close { float:right; background:none; border:0; color:var(--mute); cursor:pointer; font-size:16px; }
   table { width:100%; border-collapse:collapse; } td { padding:3px 0; border-bottom:1px solid var(--line); } td.r { text-align:right; font-variant-numeric:tabular-nums; }
   .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:600; color:#fff; }
@@ -333,12 +336,12 @@
   </div>
   <div id="legend"></div>
   <div id="cmpcard"></div>
+  <section id="shop"></section>
   <div id="layers" class="card"><b>Layers</b><label class="chk"><input type="checkbox" id="ly-d" checked>District fill</label><label class="chk"><input type="checkbox" id="ly-s" checked>Shops</label></div>
   <div id="timebar"><button id="play" title="Play"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v14l11-7z" fill="currentColor"/></svg></button><div style="flex:1;display:flex;flex-direction:column;gap:3px"><input id="slider" type="range" min="0" step="1" style="width:100%"><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mute);padding:0 2px;user-select:none"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div></div><span id="month"></span></div>
 </div>
 
 <aside id="right">
-  <section id="shop"></section>
   <button class="side-x" title="Close panel" onclick="side('nr')"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
   <section id="overview">
     <h2 style="margin-top:0">Café Cost Index</h2>

@@ -171,3 +171,21 @@ calculator).
 
 **Result.** Six pages: Executive overview, Shopping planner, Price map, Trends & festivals,
 Supplier ranking, Data & method. No emoji left in the page.
+
+---
+
+## Iteration 10 · 2027-01-01 · Website: map page decluttered
+
+**Gap.** The map page had four fixed columns (menu, filters, map, insights), all with hard
+borders; the map was squeezed in the middle, the insights column stacked five blocks, and the
+warm district colours fought with the red/amber/green shop dots.
+
+**Action.** The map is now full-bleed with floating cards (rounded, soft shadow). Filters are
+closed by default and open as a floating drawer from a `Filters` button that shows how many
+filter groups are active. The insights card shows only the basket KPI with its change vs the
+previous month, one "best value" insight, and a tab switcher (Cheapest | By shop type | By
+district). District fill changed to a neutral-to-teal scale so the shop dots stand out; the
+map view is padded so Penang is not hidden behind the insights card.
+
+**Result.** The map takes the whole content area; checked with filters open and closed, all
+three tabs, and no console errors.

@@ -195,6 +195,36 @@
     #map { grid-column:1; }
     #topbar .btn span { display:none; }
   }
+  /* ---- map page: full-bleed map, floating cards ---- */
+  #v-map.on { display:block !important; position:relative; }
+  #v-map #map { position:absolute; inset:0; }
+  #v-map #left, #v-map #right { position:absolute; z-index:5; background:rgba(255,255,255,.97); backdrop-filter:blur(6px);
+    border:1px solid rgba(16,24,40,.06) !important; border-radius:16px; box-shadow:0 12px 32px rgba(16,24,40,.12);
+    overflow-y:auto !important; padding:18px !important; transition:transform .25s, opacity .25s; }
+  #v-map #left { top:64px; left:16px; width:280px; max-height:calc(100% - 160px); }
+  #v-map #right { top:16px; right:16px; bottom:16px; width:340px; }
+  body.nl #v-map #left { transform:translateX(-24px); opacity:0; pointer-events:none; }
+  body.nr #v-map #right { transform:translateX(24px); opacity:0; pointer-events:none; }
+  #topbar { right:372px; } body.nr #topbar { right:16px; }
+  #timebar { right:372px !important; border:0 !important; box-shadow:0 12px 32px rgba(16,24,40,.12) !important; border-radius:14px !important; }
+  body.nr #timebar { right:16px !important; }
+  #legend { border:0 !important; box-shadow:0 12px 32px rgba(16,24,40,.12) !important; border-radius:14px !important; }
+  #layers { top:auto !important; bottom:96px; left:16px; right:auto; border:0; box-shadow:0 12px 32px rgba(16,24,40,.12); border-radius:14px; }
+  .maplibregl-ctrl-bottom-left { bottom:190px !important; left:6px; } .maplibregl-ctrl-group { border-radius:10px !important; box-shadow:0 6px 16px rgba(16,24,40,.12) !important; }
+  .btn { border-color:transparent; box-shadow:0 6px 18px rgba(16,24,40,.10); } #search input { border-color:transparent; box-shadow:0 6px 18px rgba(16,24,40,.10); }
+  .btn .cnt { display:inline-grid; place-items:center; min-width:18px; height:18px; border-radius:9px; background:var(--accent); color:#fff; font-size:11px; margin-left:6px; padding:0 5px; }
+  .kpi3 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .kpi3 > div { background:#f7f8fa; border-radius:12px; padding:12px; }
+  .kpi3 small { font-size:11px; color:var(--mute); font-weight:600; letter-spacing:.04em; text-transform:uppercase; display:block; }
+  .kpi3 b { display:block; font-size:22px; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
+  .delta { font-size:12px; font-weight:700; } .delta.d { color:#1e7b45; } .delta.u { color:#b42318; }
+  .ins { margin:14px 0; background:#fffbeb; border:1px solid #fde3a3; border-radius:12px; padding:12px; display:flex; gap:10px; font-size:13px; line-height:1.45; }
+  .ins svg { color:#b86e00; margin-top:1px; } .ins b.t { display:block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#b86e00; margin-bottom:2px; }
+  .segt { display:flex; background:#f2f4f7; border-radius:10px; padding:3px; margin:6px 0 10px; }
+  .segt button { flex:1; border:0; background:none; padding:7px 4px; border-radius:8px; font:inherit; font-size:12px; font-weight:600; color:var(--mute); cursor:pointer; }
+  .segt button.on { background:#fff; color:var(--text); box-shadow:0 1px 3px rgba(16,24,40,.12); }
+  .tabp { display:none; } .tabp.on { display:block; }
+  @media (max-width:1100px) { #v-map #left { left:16px; } #v-map #right { width:min(340px, calc(100% - 32px)); } #topbar, #timebar { right:16px !important; } }
 </style>
 </head>
 <body>
@@ -230,12 +260,12 @@
 
 <div id="map">
   <div id="topbar">
-    <button class="btn" id="tg-left" title="Show or hide filters" onclick="side('nl')"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters</button>
+    <button class="btn" id="tg-left" title="Show or hide filters" onclick="side('nl')"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<span class="cnt" id="f-cnt" style="display:none"></span></button>
     <div id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <input id="q" placeholder="Search shop, area or district (e.g. Lotus Sungai Dua)" autocomplete="off"><div id="results" class="card"></div></div>
     <button class="btn" id="near" title="Rank the cheapest shops near you"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Near me</button>
     <button class="btn" onclick="help(true)">? How to read</button>
-    <button class="btn primary" id="tg-right" title="Show or hide insights" onclick="side('nr')">Insights ▸</button>
+    <button class="btn primary" id="tg-right" title="Show or hide insights" onclick="side('nr')">Insights</button>
   </div>
   <div id="legend"></div>
   <div id="layers" class="card"><b>Layers</b><label class="chk"><input type="checkbox" id="ly-d" checked>District fill</label><label class="chk"><input type="checkbox" id="ly-s" checked>Shops</label></div>
@@ -247,12 +277,14 @@
   <button class="side-x" title="Close panel" onclick="side('nr')"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
   <section id="overview">
     <h2 style="margin-top:0">Café Cost Index</h2>
-    <div class="kpi"><div><small>Basket cost</small><b id="k-cci">–</b><small id="k-mon"></small></div>
-      <div><small>Shops shown</small><b id="k-n">–</b><small>with current filters</small></div></div>
-    <h2 id="rank-title">Cheapest shops</h2><ol class="rank" id="rank"></ol>
-    <h2>Basket cost by shop type (last 6 months)</h2><div id="by-type"></div>
-    <h2>Basket cost by district</h2><div id="by-district"></div>
-    <h2>Price trend per year (2023 to 2025)</h2><div id="trend"></div>
+    <div class="kpi3"><div><small>Basket cost</small><b id="k-cci">–</b><span class="delta" id="k-delta"></span><div class="note" id="k-mon"></div></div>
+      <div><small>Shops shown</small><b id="k-n">–</b><div class="note">with current filters</div></div></div>
+    <div class="ins"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><div><b class="t">Best value</b><span id="k-ins"></span></div></div>
+    <div class="segt" id="rtabs"><button data-t="cheap" class="on">Cheapest</button><button data-t="type">By shop type</button><button data-t="dist">By district</button></div>
+    <div class="tabp on" id="tp-cheap"><div class="note" id="rank-title" style="margin-bottom:4px"></div><ol class="rank" id="rank"></ol></div>
+    <div class="tabp" id="tp-type"><div class="note" style="margin-bottom:6px">Basket of 8 ingredients, last 6 months</div><div id="by-type"></div></div>
+    <div class="tabp" id="tp-dist"><div class="note" style="margin-bottom:6px">Basket of 8 ingredients, last 6 months</div><div id="by-district"></div></div>
+    <div id="trend" style="display:none"></div>
   </section>
 </aside>
 </div>
@@ -355,7 +387,8 @@
 
 <script>
 const TIER_COL = { Budget:'#2f9e5b', 'Mid-range':'#e0a526', Premium:'#d9473f', 'Not ranked':'#9aa1ab' };
-const DIST_RAMP = ['#6f8f2e','#a3a23a','#cfa93c','#ef9a2d','#e0672a'];
+const DIST_RAMP = ['#f1f4f5','#dce8eb','#bcd6dc','#8fbcc6','#5f9aa8'];
+const BAR_RAMP = ['#6f8f2e','#a3a23a','#cfa93c','#ef9a2d','#e0672a'];
 const S = { mode:'tier', item:null, t:0, f:{ tier:new Set(), type:new Set(), district:new Set() }, sel:null };
 let D, G, B, map;
 const rm = v => 'RM ' + v.toFixed(2);
@@ -402,6 +435,13 @@ function render() {
   document.getElementById('k-cci').textContent = c ? rm(c.cost) : 'n/a';
   document.getElementById('k-mon').textContent = c ? mlabel(m) : 'index starts Jan 2024';
   document.getElementById('k-n').textContent = feats.length;
+  const ci = D.cci.indexOf(c), pc = ci > 0 ? D.cci[ci - 1] : null, dl = c && pc ? (c.cost / pc.cost - 1) * 100 : null;
+  document.getElementById('k-delta').className = 'delta ' + (dl < 0 ? 'd' : 'u');
+  document.getElementById('k-delta').textContent = dl == null ? '' : `${dl < 0 ? '↓' : '↑'} ${Math.abs(dl).toFixed(1)}% vs ${mlabel(pc.month.slice(0,7)).split(' ')[0]}`;
+  const dd = [...D.cci_district].sort((a,b) => a.cost - b.cost), avg = dd.reduce((a, x) => a + x.cost, 0) / dd.length;
+  document.getElementById('k-ins').innerHTML = `<b>${dd[0].district}</b> has the cheapest basket (${rm(dd[0].cost)}), ${((1 - dd[0].cost / avg) * 100).toFixed(1)}% below the Penang district average. Hypermarkets beat kedai runcit by ${rm(D.cci_type.reduce((a,x)=>Math.max(a,x.cost),0) - D.cci_type.reduce((a,x)=>Math.min(a,x.cost),1e9))} per basket.`;
+  const nf = ['tier','type','district'].filter(k => document.querySelectorAll(`#f-${k} input`).length !== document.querySelectorAll(`#f-${k} input:checked`).length).length;
+  const fc = document.getElementById('f-cnt'); fc.textContent = nf; fc.style.display = nf ? '' : 'none';
 
   const ranked = feats.filter(f => (f.properties.price != null || priceAt(f) != null) && (!ME || km(f) <= PL.maxKm))
     .map(f => ({ f, p: f.properties.price ?? priceAt(f) })).sort((a,b) => a.p - b.p).slice(0, 10);
@@ -472,8 +512,7 @@ function checks(el, key, values) {
 
 function side(cls) {
   document.body.classList.toggle(cls);
-  document.getElementById('tg-right').textContent = document.body.classList.contains('nr') ? '◂ Insights' : 'Insights ▸';
-  setTimeout(() => map.resize(), 280);
+  setTimeout(() => { map.resize(); window.mapPad && mapPad(); }, 280);
 }
 function help(on) { document.getElementById('help').classList.toggle('on', on); if (!on) localStorage.setItem('capen-help', '1'); }
 function goShop(code) { const f = G.features.find(f => f.properties.code === code);
@@ -614,7 +653,7 @@ function cheapest(it, back = 3) {
 }
 function hbars(el, rows, key, onclick) {
   const lo = Math.min(...rows.map(r => r.cost)), hi = Math.max(...rows.map(r => r.cost)), base = lo - (hi - lo) * .6;
-  const col = v => DIST_RAMP[hi > lo ? Math.min(4, Math.floor((v - lo) / (hi - lo) * 5)) : 2];
+  const col = v => BAR_RAMP[hi > lo ? Math.min(4, Math.floor((v - lo) / (hi - lo) * 5)) : 2];
   const short = t => t.replace('Seberang Perai', 'SP').replace('Pasar Raya / ', '');
   document.getElementById(el).innerHTML = rows.map(r => `<div class="hbar" ${onclick ? `onclick="${onclick}('${r[key]}')"` : ''} title="${r[key]}">
       <span class="t">${short(r[key])}</span><div class="b" style="width:${(r.cost - base) / (hi - base) * 100}%;background:${col(r.cost)}"></div><span class="n">${rm(r.cost)}</span></div>`).join('')
@@ -732,7 +771,14 @@ async function init() {
   G.features.forEach(f => { const p = f.properties; p.raw = p.name;
     if (/^TESCO\b/.test(p.name)) p.name = p.name.replace(/^TESCO( EXTRA)?/, "LOTUS'S") + ' (ex-Tesco)'; });
   decisions();
-  if (innerWidth <= 1100) side('nr');
+  document.body.classList.add('nl');
+  const pad = () => map.easeTo({ padding:{ right: document.body.classList.contains('nr') || innerWidth <= 1100 ? 0 : 356, left:0, top:0, bottom:60 }, duration:300 });
+  window.mapPad = pad; pad();
+  new ResizeObserver(() => map.resize()).observe(document.getElementById('map'));
+  if (innerWidth <= 1100) document.body.classList.add('nr');
+  document.getElementById('rtabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#rtabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tabp').forEach(p => p.classList.toggle('on', p.id === 'tp-' + b.dataset.t)); };
   if (!localStorage.getItem('capen-help')) help(true);
   pages();
   initPlanner();
@@ -775,7 +821,7 @@ async function init() {
     map.flyTo({ center:f.geometry.coordinates, zoom:14 }); showShop(+li.dataset.c); };
 
   map.addSource('districts', { type:'geojson', data:B });
-  map.addLayer({ id:'d-fill', type:'fill', source:'districts', paint:{ 'fill-color':['get','fill'], 'fill-opacity':.55 } });
+  map.addLayer({ id:'d-fill', type:'fill', source:'districts', paint:{ 'fill-color':['get','fill'], 'fill-opacity':.7 } });
   map.addLayer({ id:'d-line', type:'line', source:'districts', paint:{ 'line-color':'#fff', 'line-width':2 } });
   map.addLayer({ id:'d-label', type:'symbol', source:'districts', layout:{ 'text-field':['get','label'], 'text-size':12,
     'text-font':['Open Sans Bold'] }, paint:{ 'text-color':'#3b3f45', 'text-halo-color':'#fff', 'text-halo-width':1.5 } });
@@ -799,7 +845,7 @@ async function init() {
 
 map = new maplibregl.Map({ container:'map', center:[100.38, 5.36], zoom:10.3,
   style:'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json', attributionControl:{ compact:true } });
-map.addControl(new maplibregl.NavigationControl(), 'top-right');
+map.addControl(new maplibregl.NavigationControl({ showCompass:false }), 'bottom-left');
 map.on('load', init);
 </script>
 </body>

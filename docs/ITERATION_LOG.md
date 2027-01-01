@@ -20,7 +20,7 @@ so the results are reproducible (K-means uses `set.seed(24)` in `R/common.R`).
 ## Iteration 2 · 2027-01-01 · Problem 2: p-values were too optimistic
 
 **Gap.** `lm()` assumes independent rows with equal error variance. Neither holds: each shop is
-priced on hundreds of days (164 shops, ~98,000 training rows), and error spread differs by item.
+priced on hundreds of days (164 shops, 81,673 training rows), and error spread differs by item.
 So the reported p-values (for example 6e-130 for Deepavali) overstated the evidence.
 
 **Action.** In `03_problem2_regression_when_prices_rise.R`:
@@ -101,3 +101,14 @@ seven Lotus's stores, from OpenStreetMap).
 
 **Result.** Shops placed by name rose from 25 to 56 (+7 checked); 46 shops still fall back to
 the district centre and are flagged "location approximate" on the map.
+
+---
+
+## Iteration 6 · 2027-01-01 · Report: length
+
+**Gap.** With Problem 1 and Problem 2 written, the body is already 21 pages; Discussion, AI
+declaration and References are still to come. The brief recommends 12–20 pages excluding
+appendices.
+
+**Action (planned).** Move long code listings and console output to Appendix B, shrink some
+figures to half width, and keep only the key tables in the main text.

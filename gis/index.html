@@ -235,6 +235,15 @@
   ol.rank .p small { display:block; text-align:right; font-size:11px; font-weight:700; } ol.rank .p small.d { color:#1e7b45; } ol.rank .p small.u { color:#b42318; }
   .cmp { display:inline-block; font-size:10px; font-weight:700; border-radius:6px; padding:0 5px; margin-left:4px; vertical-align:1px; }
   .cmp.full { background:#e9f8ef; color:#1e7b45; } .cmp.part { background:#fff4e5; color:#b54708; }
+  .range { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:var(--mute); }
+  .range b { font-size:13px; } .range i { font-style:normal; display:block; font-size:11px; }
+  .range .bar2 { flex:1; height:6px; border-radius:3px; background:linear-gradient(90deg,#6fb26a,#f4d27a,#ea7a5c); position:relative; }
+  .cmpbtn { width:100%; margin-top:12px; box-shadow:none; border:1px dashed var(--line); } .cmpbtn.on { border-color:var(--accent); color:#b86e00; background:var(--accent-soft); }
+  #cmpcard { display:none; position:absolute; left:50%; transform:translateX(-50%); bottom:92px; z-index:6; width:min(520px, calc(100% - 420px)); min-width:320px;
+    background:#fff; border-radius:16px; box-shadow:0 12px 32px rgba(16,24,40,.18); padding:14px 16px; }
+  #cmpcard.on { display:block; } body.nr #cmpcard { width:min(520px, calc(100% - 40px)); }
+  .cmpt td, .cmpt th { padding:6px 8px; text-align:left; font-size:13px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .cmpt th { font-size:12px; cursor:pointer; } .cmpt th:hover { color:#b86e00; } .cmpt td.win { color:#1e7b45; font-weight:800; background:#f1faf4; }
 </style>
 </head>
 <body>
@@ -278,6 +287,7 @@
     <button class="btn primary" id="tg-right" title="Show or hide insights" onclick="side('nr')">Insights</button>
   </div>
   <div id="legend"></div>
+  <div id="cmpcard"></div>
   <div id="layers" class="card"><b>Layers</b><label class="chk"><input type="checkbox" id="ly-d" checked>District fill</label><label class="chk"><input type="checkbox" id="ly-s" checked>Shops</label></div>
   <div id="timebar"><button id="play" title="Play"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v14l11-7z" fill="currentColor"/></svg></button><input id="slider" type="range" min="0" step="1"><span id="month"></span></div>
 </div>
@@ -289,6 +299,7 @@
     <h2 style="margin-top:0">Café Cost Index</h2>
     <div class="kpi3"><div><small>Basket cost</small><b id="k-cci">–</b><span class="delta" id="k-delta"></span><div class="note" id="k-mon"></div></div>
       <div><small>Shops shown</small><b id="k-n">–</b><div class="note">with current filters</div></div></div>
+    <div class="range" id="k-range"></div>
     <div class="ins"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><div><b class="t">Best value</b><span id="k-ins"></span></div></div>
     <div class="segt" id="rtabs"><button data-t="cheap" class="on">Cheapest</button><button data-t="type">By shop type</button><button data-t="dist">By district</button></div>
     <div class="tabp on" id="tp-cheap"><div class="segt sm" id="rmode"><button data-m="item" class="on">Per item</button><button data-m="basket">Basket total</button></div><div class="note" id="rank-title" style="margin-bottom:4px"></div><ol class="rank" id="rank"></ol></div>
@@ -447,6 +458,8 @@ function render() {
   document.getElementById('k-cci').textContent = c ? rm(c.cost) : 'n/a';
   document.getElementById('k-mon').textContent = c ? mlabel(m) : 'index starts Jan 2024';
   document.getElementById('k-n').textContent = feats.length;
+  { const t = [...D.cci_type].sort((a,b) => a.cost - b.cost), lo = t[0], hi = t[t.length - 1];
+    document.getElementById('k-range').innerHTML = `<span>Cheapest <b class="down">${rm(lo.cost)}</b> <i>${lo.premise_type}</i></span><span class="bar2"><i style="left:0"></i><i style="right:0"></i></span><span>Dearest <b class="up">${rm(hi.cost)}</b> <i>${hi.premise_type}</i></span>`; }
   const ci = D.cci.indexOf(c), pc = ci > 0 ? D.cci[ci - 1] : null, dl = c && pc ? (c.cost / pc.cost - 1) * 100 : null;
   document.getElementById('k-delta').className = 'delta ' + (dl < 0 ? 'd' : 'u');
   document.getElementById('k-delta').textContent = dl == null ? '' : `${dl < 0 ? '↓' : '↑'} ${Math.abs(dl).toFixed(1)}% vs ${mlabel(pc.month.slice(0,7)).split(' ')[0]}`;
@@ -540,6 +553,31 @@ function callout(feats) {
   CO = new maplibregl.Marker({ element:el, anchor:'left', offset:[8, 0] }).setLngLat(pick.f.geometry.coordinates).addTo(map);
 }
 
+// ---------- quick compare ----------
+let CMP = null;
+function toggleCompare(code) { if (CMP && CMP !== code) { compareCard(CMP, code); return; } CMP = CMP === code ? null : code; showShop(code); }
+function shopStats(code) {
+  const f = G.features.find(f => f.properties.code === code), BK = D.items.filter(it => it !== 'Milo 900g');
+  let tot = 0, n = 0; BK.forEach(it => { const lp = lastPrice(f, it, 3); if (lp) { tot += lp.p; n++; } });
+  return { f, p:f.properties, item:lastPrice(f, S.item, 3), tot, n, nb:BK.length };
+}
+function compareCard(a, b) {
+  const A = shopStats(a), Bs = shopStats(b), el = document.getElementById('cmpcard');
+  const cell = (x, y, fmt) => x == null ? '<td class="note">not sold</td>' : `<td class="${y != null && x < y ? 'win' : ''}">${fmt(x)}</td>`;
+  const ia = A.item?.p, ib = Bs.item?.p, full = A.n === A.nb && Bs.n === Bs.nb;
+  const diff = ia != null && ib != null ? Math.abs(ia - ib) : null, cheaper = ia < ib ? A : Bs;
+  el.innerHTML = `<button class="close" onclick="closeCompare()"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <div class="note" style="font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Compare</div>
+    <table class="cmpt"><tr><th></th><th onclick="goShop(${a})">${A.p.name}</th><th onclick="goShop(${b})">${Bs.p.name}</th></tr>
+      <tr><td class="note">${S.item}</td>${cell(ia, ib, rm)}${cell(ib, ia, rm)}</tr>
+      <tr><td class="note">Basket (8 items)</td>${cell(A.tot, full ? Bs.tot : null, v => rm(v) + ` <span class="cmp ${A.n === A.nb ? 'full' : 'part'}">${A.n}/${A.nb}</span>`)}${cell(Bs.tot, full ? A.tot : null, v => rm(v) + ` <span class="cmp ${Bs.n === Bs.nb ? 'full' : 'part'}">${Bs.n}/${Bs.nb}</span>`)}</tr>
+      <tr><td class="note">Tier · district</td><td>${A.p.tier} · ${A.p.district.replace('Seberang Perai','SP')}</td><td>${Bs.p.tier} · ${Bs.p.district.replace('Seberang Perai','SP')}</td></tr></table>
+    ${diff != null ? `<p style="margin:8px 0 0;font-size:13px"><b>${cheaper.p.name}</b> is <b class="down">${rm(diff)}</b> cheaper for ${S.item}.</p>` : ''}
+    ${!full ? '<p class="note" style="margin:4px 0 0">Basket totals are not compared because one shop is missing items.</p>' : ''}`;
+  el.className = 'on';
+}
+function closeCompare() { CMP = null; document.getElementById('cmpcard').className = ''; if (S.sel) showShop(S.sel); }
+
 function showShop(code) {
   S.sel = code; callout(LF);
   const p = G.features.find(f => f.properties.code === code).properties;
@@ -557,7 +595,9 @@ function showShop(code) {
     <h2>Last known price, up to ${mlabel(D.months[S.t])}</h2>
     <table>${D.items.map(it => { const l = p.prices[it] && last(it);
       return `<tr><td>${it}</td><td class="r">${l ? rm(l[0]) : '–'}</td><td class="r note">${l && l[1] !== S.t ? mlabel(D.months[l[1]]) : ''}</td></tr>`; }).join('')}</table>
+    <button class="btn cmpbtn ${CMP === code ? 'on' : ''}" onclick="toggleCompare(${code})">${CMP === code ? 'Picked: click another shop to compare' : CMP ? '+ Compare with picked shop' : '+ Compare'}</button>
     <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 0">`;
+  if (CMP && CMP !== code) compareCard(CMP, code);
   map.getSource('shops') && map.setFilter('sel', ['==', ['get','code'], code]);
 }
 function closeShop() { S.sel = null; callout(LF); document.getElementById('shop').className = ''; map.setFilter('sel', ['==', ['get','code'], -1]); }

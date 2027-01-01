@@ -223,3 +223,20 @@ only. The basket KPI already shows the change vs the previous month.
 
 **Result.** Basket total, last 3 months: Econsave Cash & Carry Raja Uda RM 70.05 (8/8), −RM 10.85
 vs the market basket of RM 80.90, followed by four Lotus's hypermarkets at RM 70.41–70.88.
+
+---
+
+## Iteration 13 · 2027-01-01 · Website: price range and quick compare
+
+**Gap.** The basket KPI gave one number with no sense of spread, and comparing two candidate
+shops meant opening one, remembering its prices, then opening the other.
+
+**Action.** Under the basket KPI, a range line: cheapest and dearest basket by shop type
+(Hypermarket RM 73.58 to Kedai Runcit RM 88.15) on a small green-to-red bar. In a shop's detail
+panel, a `+ Compare` button picks that shop; clicking a second shop opens a small compare card
+over the map: price of the chosen item, 8-item basket total with `n/8` badge, tier and district,
+the cheaper cell highlighted, and one line saying which shop is cheaper by how much. Basket
+totals are only highlighted when both shops have all 8 items. The card closes with its X.
+
+**Result.** JMS Pemborong vs Lotus's Sungai Dua for eggs: RM 10.15 vs RM 10.75, JMS cheaper by
+RM 0.60; baskets not compared because Lotus's Sungai Dua has 7 of 8 items recorded.

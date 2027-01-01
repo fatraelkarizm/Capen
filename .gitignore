@@ -6,3 +6,9 @@ data/penang_cafe_prices_clean.csv
 .Rhistory
 .RData
 .Rproj.user/
+
+# course brief from USM: keep local, do not publish
+docs/CPC351_Project_Brief.pdf
+
+# geocoding log (re-created by gis/geocode.py)
+gis/data/geocode.log

@@ -82,3 +82,19 @@ Festival dates (Chinese New Year, Hari Raya Aidilfitri, Deepavali, 2023 to 2026)
 | Guillofrand Mouassami | Data Preparation and EDA |
 | Mahmood-Ul-Hasan Shah | Analyst, Problem 1 (K-means) |
 | Jihan Aqilah Hartono | Analyst, Problem 2 (Regression) |
+
+## Interactive map (GIS)
+
+`gis/index.html` is a web map of the results, built with MapLibre GL. It shows every shop coloured by its
+K-means price tier or by the price of one ingredient relative to the Penang median, with the five districts
+filled by basket cost. A time slider steps through the months from 2023 to 2026, and clicking a shop shows
+its price history and last known prices.
+
+```
+python gis/geocode.py      # geocode shop addresses with OpenStreetMap (cached)
+python gis/build_data.py   # build gis/data/shops.geojson and summary.json
+cd gis && python -m http.server 8351
+```
+
+Then open http://127.0.0.1:8351. Shop locations come from the PriceCatcher address; about a quarter could
+not be geocoded and are placed near their district centre. District boundaries: geoBoundaries (CC BY 4.0).

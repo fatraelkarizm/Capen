@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capen GIS: café ingredient prices in Penang</title>
+<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<style>
+  :root { --bg:#f4f5f7; --panel:#ffffff; --line:#e7e9ee; --text:#1f2328; --mute:#6b7280;
+          --budget:#2f9e5b; --mid:#e0a526; --premium:#d9473f; --none:#9aa1ab; --accent:#f29d1f; --accent-soft:#fff6e8; }
+  input[type=checkbox] { accent-color:var(--accent); width:15px; height:15px; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text);
+         display:grid; grid-template-columns:280px 1fr 340px; height:100vh; overflow:hidden; }
+  aside { background:var(--panel); overflow-y:auto; padding:20px; }
+  #left { border-right:1px solid var(--line); } #right { border-left:1px solid var(--line); }
+  #map { position:relative; }
+  #legend, #layers, #timebar { z-index:2; }
+  .bar span:last-child { white-space:nowrap; }
+  h1 { font-size:17px; margin:0 0 2px; } h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--mute); margin:20px 0 8px; font-weight:600; }
+  p.sub { margin:0; color:var(--mute); }
+  label.chk { display:flex; align-items:center; gap:8px; padding:3px 0; cursor:pointer; }
+  label.chk span.n { margin-left:auto; color:var(--mute); font-variant-numeric:tabular-nums; }
+  select { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px; font:inherit; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .seg button { flex:1; background:none; border:0; color:var(--mute); padding:6px; font:inherit; cursor:pointer; }
+  .seg button.on { background:var(--accent); color:#fff; font-weight:600; }
+  .seg { border-radius:999px; background:var(--bg); } .seg button { border-radius:999px; }
+  .brand { display:flex; align-items:center; gap:10px; margin-bottom:6px; } .brand svg { flex:none; }
+  .brand b span { color:var(--accent); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 4px 16px rgba(20,30,50,.08); }
+  #layers { position:absolute; top:16px; right:56px; padding:10px 12px; } #layers b { display:block; margin-bottom:4px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; }
+  #timebar { position:absolute; left:16px; right:16px; bottom:24px; background:#fff; border:1px solid var(--line); box-shadow:0 4px 16px rgba(20,30,50,.08);
+             border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:12px; }
+  #timebar input { flex:1; accent-color:var(--accent); }
+  #play { background:var(--accent); border:0; border-radius:50%; width:30px; height:30px; cursor:pointer; color:#fff; font-size:13px; }
+  #month { font-weight:600; min-width:74px; font-variant-numeric:tabular-nums; }
+  #legend { position:absolute; top:16px; left:16px; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 4px 16px rgba(20,30,50,.08); padding:10px 12px; }
+  #legend .row { display:flex; align-items:center; gap:8px; }
+  .grad { width:160px; height:8px; border-radius:4px; background:linear-gradient(90deg,#2f9e5b,#e6e1d3,#d9473f); }
+  .kpi { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .kpi div { background:var(--accent-soft); border-color:#fde3b8 !important; border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .kpi b { display:block; font-size:18px; font-variant-numeric:tabular-nums; } .kpi small { color:var(--mute); }
+  ol.rank { margin:0; padding:0; list-style:none; }
+  ol.rank li { display:flex; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  ol.rank li:hover { color:var(--accent); }
+  ol.rank .p { margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  ol.rank .i { color:var(--mute); width:18px; }
+  .bar { display:flex; align-items:center; gap:8px; margin:4px 0; }
+  .bar span:first-child { width:130px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar .b { height:8px; border-radius:4px; background:var(--accent); }
+  #shop { display:none; } #shop.on { display:block; }
+  .close { float:right; background:none; border:0; color:var(--mute); cursor:pointer; font-size:16px; }
+  table { width:100%; border-collapse:collapse; } td { padding:3px 0; border-bottom:1px solid var(--line); } td.r { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:600; color:#fff; }
+  .note { color:var(--mute); font-size:12px; }
+  .maplibregl-popup-content { background:#fff; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; box-shadow:0 4px 16px rgba(20,30,50,.12); }
+  .maplibregl-popup-tip { display:none; }
+  @media (max-width:1000px) { body { grid-template-columns:1fr; grid-template-rows:auto 60vh auto; overflow:auto; height:auto; } }
+</style>
+</head>
+<body>
+<aside id="left">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="11" fill="none" stroke="#f29d1f" stroke-width="3"/><circle cx="15" cy="15" r="4" fill="#1f2328"/><path d="M15 0v6M15 24v6M0 15h6M24 15h6" stroke="#1f2328" stroke-width="2"/></svg><h1><b>Capen<span>GIS</span></b></h1></div>
+  <p class="sub">Café ingredient prices at 169 Penang shops, 2023 to 2026 (PriceCatcher, KPDN)</p>
+
+  <h2>Colour shops by</h2>
+  <div class="seg" id="mode"><button data-m="tier" class="on">Price tier</button><button data-m="item">Item price</button></div>
+
+  <h2>Ingredient</h2>
+  <select id="item"></select>
+
+  <h2>Price tier (K-means)</h2><div id="f-tier"></div>
+  <h2>Shop type</h2><div id="f-type"></div>
+  <h2>District</h2><div id="f-district"></div>
+  <p class="note" style="margin-top:20px">Shop locations come from geocoding the PriceCatcher address with OpenStreetMap. Where the address could not be found, the shop sits near its postcode or district centre.</p>
+</aside>
+
+<div id="map">
+  <div id="legend"></div>
+  <div id="layers" class="card"><b>Layers</b><label class="chk"><input type="checkbox" id="ly-d" checked>District fill</label><label class="chk"><input type="checkbox" id="ly-s" checked>Shops</label></div>
+  <div id="timebar"><button id="play" title="Play">▶</button><input id="slider" type="range" min="0" step="1"><span id="month"></span></div>
+</div>
+
+<aside id="right">
+  <section id="shop"></section>
+  <section id="overview">
+    <h2 style="margin-top:0">Café Cost Index</h2>
+    <div class="kpi"><div><small>Basket cost</small><b id="k-cci">–</b><small id="k-mon"></small></div>
+      <div><small>Shops shown</small><b id="k-n">–</b><small>with current filters</small></div></div>
+    <h2 id="rank-title">Cheapest shops</h2><ol class="rank" id="rank"></ol>
+    <h2>Basket cost by shop type (last 6 months)</h2><div id="by-type"></div>
+    <h2>Basket cost by district</h2><div id="by-district"></div>
+    <h2>Price trend per year (2023 to 2025)</h2><div id="trend"></div>
+  </section>
+</aside>
+
+<script>
+const TIER_COL = { Budget:'#2f9e5b', 'Mid-range':'#e0a526', Premium:'#d9473f', 'Not ranked':'#9aa1ab' };
+const DIST_RAMP = ['#6f8f2e','#a3a23a','#cfa93c','#ef9a2d','#e0672a'];
+const S = { mode:'tier', item:null, t:0, f:{ tier:new Set(), type:new Set(), district:new Set() }, sel:null };
+let D, G, B, map;
+const rm = v => 'RM ' + v.toFixed(2);
+const mlabel = m => new Date(m + '-01').toLocaleDateString('en-GB', { month:'short', year:'numeric' });
+
+// Diverging colour: 0.85 of Penang median = green, 1 = grey, 1.15 = red
+function ratioColour(r) {
+  const x = Math.max(-1, Math.min(1, (r - 1) / 0.15));
+  const a = [230,225,211], b = x < 0 ? [47,158,91] : [217,71,63], k = Math.abs(x);
+  return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')})`;
+}
+function priceAt(f) { const p = f.properties.prices[S.item]; return p ? p[S.t] : null; }
+function visible(f) {
+  const p = f.properties;
+  return S.f.tier.has(p.tier) && S.f.type.has(p.type) && S.f.district.has(p.district);
+}
+
+function render() {
+  const med = D.median[S.item][S.t];
+  const feats = [];
+  for (const f of G.features) {
+    if (!visible(f)) continue;
+    let colour, r = null, price = priceAt(f);
+    if (S.mode === 'tier') colour = TIER_COL[f.properties.tier];
+    else { if (price == null || med == null) continue; r = price / med; colour = ratioColour(r); }
+    feats.push({ ...f, properties:{ ...f.properties, colour, price, r, selected: f.properties.code === S.sel ? 1 : 0 } });
+  }
+  map.getSource('shops').setData({ type:'FeatureCollection', features:feats });
+  // District fill: basket cost (tier view) or median item price of shown shops this month (item view)
+  const dval = {};
+  if (S.mode === 'tier') D.cci_district.forEach(r => dval[r.district] = r.cost);
+  else { const by = {}; feats.forEach(f => (by[f.properties.district] ??= []).push(f.properties.price));
+    for (const [k, v] of Object.entries(by)) { v.sort((a,b)=>a-b); dval[k] = v[Math.floor(v.length/2)]; } }
+  const vs = Object.values(dval), lo = Math.min(...vs), hi = Math.max(...vs);
+  B.features.forEach(f => { const v = dval[f.properties.district];
+    f.properties.value = v ?? null;
+    f.properties.fill = v == null ? '#d9dce1' : DIST_RAMP[hi > lo ? Math.min(4, Math.floor((v - lo) / (hi - lo) * 5)) : 2];
+    f.properties.label = f.properties.district + (v == null ? '' : '\n' + rm(v)); });
+  map.getSource('districts').setData(B);
+
+  const m = D.months[S.t];
+  document.getElementById('month').textContent = mlabel(m);
+  const c = D.cci.find(x => x.month.startsWith(m));
+  document.getElementById('k-cci').textContent = c ? rm(c.cost) : 'n/a';
+  document.getElementById('k-mon').textContent = c ? mlabel(m) : 'index starts Jan 2024';
+  document.getElementById('k-n').textContent = feats.length;
+
+  const ranked = feats.filter(f => f.properties.price != null || priceAt(f) != null)
+    .map(f => ({ f, p: f.properties.price ?? priceAt(f) })).sort((a,b) => a.p - b.p).slice(0, 10);
+  document.getElementById('rank-title').textContent = `Cheapest ${S.item}, ${mlabel(m)}`;
+  document.getElementById('rank').innerHTML = ranked.length ? ranked.map((x,i) =>
+    `<li data-c="${x.f.properties.code}"><span class="i">${i+1}</span><span>${x.f.properties.name}</span><span class="p">${rm(x.p)}</span></li>`).join('')
+    : '<li class="note">No shop priced this item in this month.</li>';
+
+  document.getElementById('legend').innerHTML = S.mode === 'tier'
+    ? Object.entries(TIER_COL).map(([k,v]) => `<div class="row"><span class="dot" style="background:${v}"></span>${k}</div>`).join('')
+    : `<div style="margin-bottom:4px">${S.item} vs Penang median (${med ? rm(med) : 'n/a'})</div><div class="grad"></div>
+       <div class="row" style="justify-content:space-between;color:var(--mute)"><span>-15%</span><span>median</span><span>+15%</span></div>`;
+  document.getElementById('legend').innerHTML += `<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px">District: ${S.mode === 'tier' ? 'basket cost' : 'median ' + S.item}</div>
+    <div class="row">${DIST_RAMP.map(c => `<span style="width:28px;height:10px;background:${c};display:inline-block"></span>`).join('')}</div>
+    <div class="row" style="justify-content:space-between;color:var(--mute)"><span>cheaper</span><span>dearer</span></div>`;
+  if (S.sel) showShop(S.sel);
+}
+
+function bars(el, rows, key) {
+  const max = Math.max(...rows.map(r => r.cost));
+  document.getElementById(el).innerHTML = rows.map(r =>
+    `<div class="bar"><span title="${r[key]}">${r[key]}</span><div class="b" style="width:${(r.cost/max)*120}px"></div><span>${rm(r.cost)}</span></div>`).join('');
+}
+
+function chart(series, median) {
+  const W = 300, H = 110, P = 4, vals = [...series, ...median].filter(v => v != null);
+  if (!vals.length) return '<p class="note">No prices for this item.</p>';
+  const lo = Math.min(...vals) * .97, hi = Math.max(...vals) * 1.03, n = D.months.length;
+  const x = i => P + i * (W - 2*P) / (n - 1), y = v => H - P - (v - lo) / (hi - lo) * (H - 2*P);
+  const path = s => s.map((v,i) => v == null ? null : `${x(i)},${y(v)}`).reduce((a,pt,i) =>
+    pt == null ? a : a + (s[i-1] == null ? ' M' : ' L') + pt, '');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">
+    <line x1="${x(S.t)}" x2="${x(S.t)}" y1="0" y2="${H}" stroke="#e7e9ee"/>
+    <path d="${path(median)}" fill="none" stroke="#9aa1ab" stroke-dasharray="3 3"/>
+    <path d="${path(series)}" fill="none" stroke="#f29d1f" stroke-width="2"/></svg>
+    <div class="note"><span style="color:#f29d1f">━</span> this shop &nbsp; <span>┅</span> Penang median &nbsp; ${rm(lo/.97)} to ${rm(hi/1.03)}</div>`;
+}
+
+function showShop(code) {
+  S.sel = code;
+  const p = G.features.find(f => f.properties.code === code).properties;
+  const last = it => { const s = p.prices[it]; for (let i = S.t; i >= 0; i--) if (s[i] != null) return [s[i], i]; return null; };
+  const approx = ['postcode','district','area'].includes(p.precision);
+  document.getElementById('shop').className = 'on';
+  document.getElementById('shop').innerHTML = `
+    <button class="close" onclick="closeShop()">✕</button>
+    <h2 style="margin-top:0">Shop</h2><h1>${p.name}</h1>
+    <p class="sub">${p.type} · ${p.district}</p>
+    <p><span class="tag" style="background:${TIER_COL[p.tier]}">${p.tier}</span>
+      ${p.index ? ` price index ${p.index.toFixed(3)} (${((p.index-1)*100).toFixed(1)}% vs median)` : ''}</p>
+    ${approx ? '<p class="note">Location is approximate.</p>' : ''}
+    <h2>${S.item} over time</h2>${chart(p.prices[S.item] || D.months.map(()=>null), D.median[S.item])}
+    <h2>Last known price, up to ${mlabel(D.months[S.t])}</h2>
+    <table>${D.items.map(it => { const l = p.prices[it] && last(it);
+      return `<tr><td>${it}</td><td class="r">${l ? rm(l[0]) : '–'}</td><td class="r note">${l && l[1] !== S.t ? mlabel(D.months[l[1]]) : ''}</td></tr>`; }).join('')}</table>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 0">`;
+  map.getSource('shops') && map.setFilter('sel', ['==', ['get','code'], code]);
+}
+function closeShop() { S.sel = null; document.getElementById('shop').className = ''; map.setFilter('sel', ['==', ['get','code'], -1]); }
+
+function checks(el, key, values) {
+  S.f[key] = new Set(values);
+  const counts = {}; G.features.forEach(f => counts[f.properties[key]] = (counts[f.properties[key]] || 0) + 1);
+  document.getElementById(el).innerHTML = values.map(v => `<label class="chk"><input type="checkbox" checked value="${v}">
+    ${key === 'tier' ? `<span class="dot" style="background:${TIER_COL[v]}"></span>` : ''}${v}<span class="n">${counts[v]||0}</span></label>`).join('');
+  document.getElementById(el).onchange = e => { e.target.checked ? S.f[key].add(e.target.value) : S.f[key].delete(e.target.value); render(); };
+}
+
+async function init() {
+  [D, G, B] = await Promise.all(['data/summary.json', 'data/shops.geojson', 'data/districts.geojson'].map(u => fetch(u).then(r => r.json())));
+  G.features.forEach(f => { if (f.properties.tier === 'Not ranked') f.properties.tier = 'Not ranked'; });
+  S.item = D.items.includes('Eggs grade B x30') ? 'Eggs grade B x30' : D.items[0];
+  S.t = D.months.length - 1;
+  const uniq = k => [...new Set(G.features.map(f => f.properties[k]))].sort();
+  checks('f-tier', 'tier', ['Budget','Mid-range','Premium','Not ranked']);
+  checks('f-type', 'type', uniq('type'));
+  checks('f-district', 'district', uniq('district'));
+  document.getElementById('item').innerHTML = D.items.map(i => `<option ${i===S.item?'selected':''}>${i}</option>`).join('');
+  document.getElementById('item').onchange = e => { S.item = e.target.value; render(); };
+  document.getElementById('mode').onclick = e => { if (!e.target.dataset.m) return; S.mode = e.target.dataset.m;
+    [...e.currentTarget.children].forEach(b => b.classList.toggle('on', b === e.target)); render(); };
+  const sl = document.getElementById('slider'); sl.max = D.months.length - 1; sl.value = S.t;
+  sl.oninput = () => { S.t = +sl.value; render(); };
+  let timer = null; const play = document.getElementById('play');
+  play.onclick = () => { if (timer) { clearInterval(timer); timer = null; play.textContent = '▶'; return; }
+    play.textContent = '❚❚'; timer = setInterval(() => { S.t = (S.t + 1) % D.months.length; sl.value = S.t; render(); }, 500); };
+  bars('by-type', D.cci_type, 'premise_type');
+  bars('by-district', D.cci_district, 'district');
+  document.getElementById('trend').innerHTML = D.trend.map(r => `<div class="bar"><span>${r.item}</span>
+    <span style="color:${r.pct_per_year > 0 ? 'var(--premium)' : 'var(--budget)'}">${r.pct_per_year > 0 ? '+' : ''}${r.pct_per_year}%</span></div>`).join('');
+  document.getElementById('rank').onclick = e => { const li = e.target.closest('li[data-c]'); if (!li) return;
+    const f = G.features.find(f => f.properties.code === +li.dataset.c);
+    map.flyTo({ center:f.geometry.coordinates, zoom:14 }); showShop(+li.dataset.c); };
+
+  map.addSource('districts', { type:'geojson', data:B });
+  map.addLayer({ id:'d-fill', type:'fill', source:'districts', paint:{ 'fill-color':['get','fill'], 'fill-opacity':.55 } });
+  map.addLayer({ id:'d-line', type:'line', source:'districts', paint:{ 'line-color':'#fff', 'line-width':2 } });
+  map.addLayer({ id:'d-label', type:'symbol', source:'districts', layout:{ 'text-field':['get','label'], 'text-size':12,
+    'text-font':['Open Sans Bold'] }, paint:{ 'text-color':'#3b3f45', 'text-halo-color':'#fff', 'text-halo-width':1.5 } });
+  document.getElementById('ly-d').onchange = e => ['d-fill','d-line','d-label'].forEach(l => map.setLayoutProperty(l, 'visibility', e.target.checked ? 'visible' : 'none'));
+  document.getElementById('ly-s').onchange = e => ['shops','sel'].forEach(l => map.setLayoutProperty(l, 'visibility', e.target.checked ? 'visible' : 'none'));
+  map.addSource('shops', { type:'geojson', data:{ type:'FeatureCollection', features:[] } });
+  map.addLayer({ id:'shops', type:'circle', source:'shops', paint:{
+    'circle-color':['get','colour'], 'circle-stroke-color':'#fff', 'circle-stroke-width':1.5,
+    'circle-radius':['interpolate',['linear'],['zoom'], 9, 4, 14, 9], 'circle-opacity':.9 } });
+  map.addLayer({ id:'sel', type:'circle', source:'shops', filter:['==',['get','code'],-1], paint:{
+    'circle-color':'transparent', 'circle-stroke-color':'#1f2328', 'circle-stroke-width':2.5,
+    'circle-radius':['interpolate',['linear'],['zoom'], 9, 8, 14, 14] } });
+  const pop = new maplibregl.Popup({ closeButton:false, offset:10 });
+  map.on('mousemove', 'shops', e => { map.getCanvas().style.cursor = 'pointer'; const p = e.features[0].properties;
+    pop.setLngLat(e.lngLat).setHTML(`<b>${p.name}</b><br><span class="note">${p.type} · ${p.tier}</span>` +
+      (p.price && p.price !== 'null' ? `<br>${S.item}: ${rm(+p.price)}` : '')).addTo(map); });
+  map.on('mouseleave', 'shops', () => { map.getCanvas().style.cursor = ''; pop.remove(); });
+  map.on('click', 'shops', e => showShop(e.features[0].properties.code));
+  render();
+}
+
+map = new maplibregl.Map({ container:'map', center:[100.38, 5.36], zoom:10.3,
+  style:'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json', attributionControl:{ compact:true } });
+map.addControl(new maplibregl.NavigationControl(), 'top-right');
+map.on('load', init);
+</script>
+</body>
+</html>

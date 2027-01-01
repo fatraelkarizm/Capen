@@ -1,5 +1,5 @@
 // Shopping planner: cheapest single shop for a list, and cheapest shop per item.
-import { $, S, belowMedian, db, dirClass, distTxt, km, kmTxt, lastPrice, locate, medianNow, pctVs, plural, price, rm, seen, signed, typeName } from './core.js';
+import { $, S, belowMedian, db, dirClass, distTxt, km, kmTxt, lastPrice, locate, medianNow, pctVs, plural, price, rm, seen, signed, typeName, logo } from './core.js';
 import { rail } from './charts.js';
 
 const PL = { qty: {}, district: '', type: '', recent: 3 };
@@ -7,11 +7,11 @@ const START = ['Eggs grade B x30', 'Sugar 1kg', 'Sweetened creamer 500g', 'Nesca
 
 const gain = (v, ref) => { const d = ref - v; return Math.abs(d) < .005 ? 'the typical price' : `<span class="${dirClass(-d)}">${rm(Math.abs(d))} ${d > 0 ? 'less' : 'more'}</span>`; };
 const where = f => [typeName(f.properties.type), f.properties.district, distTxt(f)].filter(Boolean).join(', ');
-const link = p => `<button type="button" class="link" data-shop="${p.code}">${p.name}</button>`;
+const link = p => `<button type="button" class="link" data-shop="${p.code}">${logo(p)}${p.name}</button>`;
 
 function stopRow(x, total) {
   const p = x.f.properties;
-  return `<li><button type="button" data-shop="${p.code}"><span class="who"><b>${p.name}</b><small>${where(x.f)}</small>${x.miss.length ? `<small>Missing: ${x.miss.join(', ')}</small>` : ''}</span>
+  return `<li><button type="button" data-shop="${p.code}"><span class="who"><b>${logo(p)}${p.name}</b><small>${where(x.f)}</small>${x.miss.length ? `<small>Missing: ${x.miss.join(', ')}</small>` : ''}</span>
     <span class="tot"><b>${rm(x.tot)}</b><small>${x.miss.length ? 'for the items it has' : gain(x.tot, total)}</small></span></button></li>`;
 }
 

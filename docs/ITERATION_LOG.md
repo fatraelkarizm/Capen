@@ -353,3 +353,17 @@ shops moved by more than 1 km, so "Near me" distances and the planner's distance
 accurate answers. The example distances in iteration 7 predate this. Nine shops near the Timur Laut and Barat Daya line
 fall just across it on the map; they keep the district KPDN lists. Checked at 1920, 1440, 1024 and 375 px wide, and
 with the tile server blocked. Street names and landmarks start at zoom 14, because the tiles do not carry them earlier.
+
+---
+
+## Iteration 20 · 2027-01-02 · Website: chain logos
+
+**Gap.** Chain shops looked the same as independent ones in lists and on the map.
+
+**Action.** Added the logos of nine chains to `gis/img/logos/`, taken from each chain's own website. They show
+beside shop names, in the shop panel, and on the map from zoom 14, above the dot so the price colour stays visible.
+The chain is read from the shop name (`BRANDS` in `gis/js/core.js`).
+
+**Result.** 35 of 169 shops carry a logo. JMS, Billion and Sugo have none, because no official website was found.
+Independent shops and markets have none. The logos are trademarks of their owners; permission to reuse them has not
+been asked.

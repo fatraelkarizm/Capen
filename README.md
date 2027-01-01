@@ -104,6 +104,7 @@ Then open http://127.0.0.1:8351 (opening `index.html` directly as a file does no
 | `gis/index.html` | Page structure and the shared icons |
 | `gis/css/tokens.css` | Colours, type, spacing and motion values; see `docs/DESIGN_SYSTEM.md` |
 | `gis/css/base.css`, `components.css`, `pages.css`, `map.css` | Page frame, shared components, single pages, map page |
+| `gis/img/logos/` | Chain logos from each chain's own website; trademarks of their owners |
 | `gis/js/core.js` | Shared state, data loading, price and basket helpers |
 | `gis/js/charts.js` | Dot plots and line charts |
 | `gis/js/pages.js` | Overview, trends and ranking pages |

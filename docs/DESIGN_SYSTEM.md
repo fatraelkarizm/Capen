@@ -53,6 +53,10 @@ street names, hospitals and malls (from zoom 14); then buildings, food places an
 District tints run from 4% to 27% of one ink, under the sea and the streets, and fade out as you zoom in. Tickets and
 district names move to free space, so they do not cover shops. Shop names and prices give way when there is no room.
 
+**Chain logos.** Shops of nine chains carry their logo in a small white plate (red for Mydin, whose mark is white),
+beside the name and, from zoom 14, above the map dot. A logo only says which chain a shop is; the dot colour still
+carries the price. The logos belong to their owners.
+
 ## Type
 
 One family, Mona Sans, in two widths.

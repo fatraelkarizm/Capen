@@ -1,10 +1,10 @@
 // Overview, trends, ranking and method pages.
-import { $, ALL, COL, S, TIERS, TIER_COL, belowMedian, cheapest, db, dirClass, itemLabel, medianNow, mlabel, pctVs, plural, price, rm, seen, signed, sorted, tier, typeName, unitWord, vsMedian } from './core.js';
+import { $, ALL, COL, S, TIERS, TIER_COL, belowMedian, cheapest, db, dirClass, itemLabel, medianNow, mlabel, pctVs, plural, price, rm, seen, signed, sorted, tier, typeName, unitWord, vsMedian, logo } from './core.js';
 import { dotPlot, forest, gapBar, lineChart, penang, pile, rail } from './charts.js';
 
 const low = s => s.toLowerCase();
 const esc = s => s.replace(/[<&]/g, '');
-const shopLink = p => `<button type="button" class="link" data-shop="${p.code}">${p.name}</button>`;
+const shopLink = p => `<button type="button" class="link" data-shop="${p.code}">${logo(p)}${p.name}</button>`;
 const ranked = () => db.G.features.filter(f => f.properties.index).sort((a, b) => a.properties.index - b.properties.index);
 const pct = (v, d = 1) => `${Math.abs(v).toFixed(d)}%`;
 
@@ -40,7 +40,7 @@ function advice(types, list) {
   const { D } = db, tc = types[0], te = types.at(-1), first = D.cci[0], last = D.cci.at(-1);
   const fest = Object.fromEntries(D.festival.map(r => [r.festival, r.pct_effect])), rate = Object.fromEntries(D.trend.map(r => [r.item, r.pct_per_year]));
   $('advice').innerHTML = `<div class="five"><h3>Start with the five cheapest shops</h3><p>Lowest prices overall, across the ingredients they sell.</p>
-      <ol class="stops">${list.slice(0, 5).map(f => { const p = f.properties; return `<li><button type="button" data-shop="${p.code}"><span class="who"><b>${p.name}</b><small>${p.district}</small></span><span class="tot"><b class="down">${pct((1 - p.index) * 100, 0)} below</b></span></button></li>`; }).join('')}</ol></div>
+      <ol class="stops">${list.slice(0, 5).map(f => { const p = f.properties; return `<li><button type="button" data-shop="${p.code}"><span class="who"><b>${logo(p)}${p.name}</b><small>${p.district}</small></span><span class="tot"><b class="down">${pct((1 - p.index) * 100, 0)} below</b></span></button></li>`; }).join('')}</ol></div>
     <div>
       <article><h3>Choose a ${low(tc.premise_type)} over a ${low(te.premise_type)}</h3><p>The basket costs ${rm(tc.cost)} at one and ${rm(te.cost)} at the other: ${Math.round(pctVs(te.cost, tc.cost))}% more, every time you restock.</p></article>
       <article><h3>Stock up before the Deepavali run-up</h3><p>In the 3 weeks before Deepavali, prices were about ${pct(fest.Deepavali)} higher. They did not rise before Chinese New Year (${signed(fest['Chinese New Year'], 2)}%) or Hari Raya (${signed(fest['Hari Raya Aidilfitri'], 2)}%).</p></article>
@@ -59,7 +59,7 @@ export function overviewItem() {
     { h: 300, n: 7, ref: { v: med, text: `Median ${rm(med)}` }, note: { key: p.code, text: rm(b.lp.p) }, label: `${itemLabel(it)} at ${c.length} shops, from ${rm(b.lp.p)} to ${rm(top)}` });
   $('h-pile-note').textContent = `Each dot is a shop. ${c.length} of ${n} shops had ${it === ALL ? 'a price for all 8 ingredients' : 'a price for this item'} in the last 3 months, up to ${mlabel(db.D.months.at(-1))}. The dearest charges ${rm(top)}.`;
   $('h-top').innerHTML = `<ol class="stops">${c.slice(0, 5).map(x => { const q = x.f.properties;
-    return `<li><button type="button" data-shop="${q.code}"><span class="who"><b>${q.name}</b><small>${typeName(q.type)}, ${q.district}</small></span>
+    return `<li><button type="button" data-shop="${q.code}"><span class="who"><b>${logo(q)}${q.name}</b><small>${typeName(q.type)}, ${q.district}</small></span>
       <span class="tot"><b>${rm(x.lp.p)}</b><small>${vsMedian(pctVs(x.lp.p, med))}</small></span></button></li>`; }).join('')}</ol>`;
 }
 
@@ -70,7 +70,7 @@ export function supplier() {
   const rows = c.map((x, i) => ({ ...x, i })).filter(x => !q || low(`${x.f.properties.name} ${x.f.properties.district}`).includes(q)).slice(0, 10);
   $('sup-table').innerHTML = `<thead><tr><th>#</th><th>Supplier</th><th>District</th><th>Tier</th><th class="n">Against the median</th><th class="n">Price</th></tr></thead><tbody>${
     rows.map(x => { const p = x.f.properties, d = pctVs(x.lp.p, med);
-      return `<tr data-shop="${p.code}"><td class="rk">${x.i + 1}</td><td class="main"><button type="button" class="link">${p.name}</button><small>${[typeName(p.type), seen(x.lp.i)].filter(Boolean).join(', ')}</small></td>
+      return `<tr data-shop="${p.code}"><td class="rk">${x.i + 1}</td><td class="main"><button type="button" class="link">${logo(p)}${p.name}</button><small>${[typeName(p.type), seen(x.lp.i)].filter(Boolean).join(', ')}</small></td>
         <td>${p.district}</td><td>${tier(p.tier)}</td><td class="n">${gapBar(d)}${vsMedian(d)}</td><td class="n"><b>${x.i ? rm(x.lp.p) : `<mark>${rm(x.lp.p)}</mark>`}</b></td></tr>`; }).join('')
     || `<tr><td colspan="6" class="empty">No supplier with a recent price matches “${esc($('q3').value)}”. Try part of a name or a district.</td></tr>`}</tbody>`;
 
@@ -88,7 +88,7 @@ function rankTable() {
   const rows = showAll || q ? hit : hit.slice(0, 15);
   $('r-tier').innerHTML = ['', ...TIERS.slice(0, 3)].map(t => `<button type="button" data-tier="${t}" class="${t === only ? 'on' : ''}" aria-pressed="${t === only}">${t || 'All'} <small>${t ? all.filter(f => f.properties.tier === t).length : all.length}</small></button>`).join('');
   $('rank-table').innerHTML = `<thead><tr><th>#</th><th>Shop</th><th>Type</th><th>District</th><th>Tier</th><th class="n">Against the median</th></tr></thead><tbody>${
-    rows.map(({ p, i }) => { const d = (p.index - 1) * 100; return `<tr data-shop="${p.code}"><td class="rk">${i + 1}</td><td class="main"><button type="button" class="link">${p.name}</button></td><td>${typeName(p.type)}</td><td>${p.district}</td>
+    rows.map(({ p, i }) => { const d = (p.index - 1) * 100; return `<tr data-shop="${p.code}"><td class="rk">${i + 1}</td><td class="main"><button type="button" class="link">${logo(p)}${p.name}</button></td><td>${typeName(p.type)}</td><td>${p.district}</td>
       <td>${tier(p.tier)}</td><td class="n">${gapBar(d)}${vsMedian(d)}</td></tr>`; }).join('')
     || '<tr><td colspan="6" class="empty">No ranked shop matches. Try part of a name, a district or a shop type.</td></tr>'}</tbody>`;
   $('rank-more').hidden = !!q || hit.length <= 15;

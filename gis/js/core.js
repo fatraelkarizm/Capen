@@ -41,8 +41,14 @@ export async function loadData() {
     p.raw = p.name;
     p.label = tidy(p.name.replace(/^TESCO( EXTRA)?/, "LOTUS'S"));     // short form for the map
     p.name = p.label + (/^TESCO\b/.test(p.raw) ? ' (ex-Tesco)' : '');
+    p.brand = Object.keys(BRANDS).find(k => BRANDS[k].test(p.raw));
   }
 }
+
+// Chains with a logo in img/logos. Each logo belongs to its owner and only marks which chain a shop is
+export const BRANDS = { speedmart: /99 ?SPEEDMART/, lotus: /^TESCO|LOTUS/, econsave: /ECONSAVE/, mydin: /MYDIN/, aeonbig: /AEON BIG/, aeon: /AEON|JUSCO/, giant: /\bGIANT\b/, sunshine: /^SUNSHINE/, tf: /^TF\b|\bTF VALUE/ };
+export const logoSrc = b => `img/logos/${b}.${b === 'tf' ? 'svg' : 'png'}`;
+export const logo = p => p.brand ? `<img class="chain chain-${p.brand}" src="${logoSrc(p.brand)}" alt="" loading="lazy">` : '';
 
 // PriceCatcher writes names in capitals. Initials such as JMS or AEON keep theirs
 const CAPS = /^(99|AEON|JMS|LS|MF|SK|YS|TF|HR|KN|MS|MDJ|TGT|ZAF|AA|BM|TDD|PG|MPPP|A&B|BL|II|III)$/;

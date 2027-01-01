@@ -9,7 +9,7 @@
 <style>
   :root { --bg:#f8fafc; --panel:#ffffff; --line:#e2e8f0; --text:#0f172a; --mute:#64748b;
           --budget:#059669; --mid:#d97706; --premium:#e11d48; --none:#94a3b8;
-          --accent:#0f172a; --accent-soft:#f1f5f9; --accent-hi:#0d9488; --accent-hi-soft:#f0fdfa; --accent-hi-line:#99f6e4; }
+          --accent:#0d9488; --accent-soft:#f0fdfa; --accent-hi:#0d9488; --accent-hi-soft:#f0fdfa; --accent-hi-line:#99f6e4; }
   input[type=checkbox] { accent-color:var(--accent-hi); width:14px; height:14px; cursor:pointer; }
   * { box-sizing:border-box; }
   body { margin:0; font:13px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text);
@@ -175,7 +175,7 @@
   .dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; }
   #timebar { position:absolute; left:16px; right:16px; bottom:24px; background:#fff; border:1px solid var(--line); box-shadow:0 4px 16px rgba(20,30,50,.08);
              border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:12px; }
-  #timebar input { flex:1; accent-color:var(--accent); }
+  #timebar input { flex:1; accent-color:#0d9488; }
   #play { background:var(--accent); border:0; border-radius:50%; width:30px; height:30px; cursor:pointer; color:#fff; font-size:13px; display:grid; place-items:center; }
   #month { font-weight:600; min-width:74px; font-variant-numeric:tabular-nums; }
   #legend { position:absolute; top:16px; left:16px; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 4px 16px rgba(20,30,50,.08); padding:10px 12px; }
@@ -208,7 +208,7 @@
   #topbar { position:absolute; top:16px; left:16px; right:56px; z-index:3; display:flex; gap:8px; align-items:flex-start; }
   .btn { background:#fff; border:1px solid var(--line); border-radius:10px; height:38px; padding:0 12px; font:inherit; font-weight:600;
          color:var(--text); cursor:pointer; box-shadow:0 4px 16px rgba(20,30,50,.08); white-space:nowrap; }
-  .btn:hover { border-color:var(--accent); } .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn:hover { border-color:var(--accent); } .btn.primary { background:#0d9488; border-color:#0d9488; color:#fff; } .btn.primary:hover { background:#0f766e; border-color:#0f766e; }
   #search { position:relative; flex:1; max-width:420px; }
   #search input { width:100%; height:38px; border:1px solid var(--line); border-radius:999px; padding:0 14px 0 36px; font:inherit;
                   box-shadow:0 4px 16px rgba(20,30,50,.08); outline:none; }

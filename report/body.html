@@ -28,6 +28,7 @@
   code { font-family: Consolas, monospace; font-size: 11pt; }
   .pb { break-before: page; }
   .todo { background: #fff3cd; border: 1px dashed #c99a00; padding: 6pt; }
+.refs p { padding-left:2em; text-indent:-2em; margin:0 0 6px; text-align:left; word-break:break-word; }
 </style>
 </head>
 <body>
@@ -364,14 +365,91 @@ Multiple R-squared:  0.9866,  Adjusted R-squared:  0.9866
 <p><b>d. Results vs conclusions:</b> The regression shows <i>associations</i>. Higher prices before Deepavali do not prove that the festival causes them; the overlap with year-end egg price movements is a plausible alternative. The shop-type effects compare shop types on average and say nothing about a specific shop, which is what Problem 1 is for.</p>
 <p><b>e. Limitations and improvements:</b> A shop fixed effect (or a mixed model with a random effect per shop) would model each shop's own price level and should improve forecasts toward the last-price baseline. Rolling-origin validation (train 2023 → test 2024, train 2023–24 → test 2025, and so on) would test the model over several years. Adding a month-of-year term would separate the Deepavali window from general year-end seasonality. Weighting observations so that heavily surveyed items (eggs) do not dominate the shared effects would also make the festival and shop-type estimates more representative of the whole basket.</p>
 
-<h1>4. Discussion</h1>
-<p class="todo">To be written.</p>
+<h1 class="pb">4. Discussion</h1>
+
+<h2>4.1 Summary of key findings</h2>
+<p>The two problems answer the two halves of a café's purchasing decision, <i>where</i> and <i>when</i>, from the same PriceCatcher data.</p>
+<ul>
+  <li><b>Where (Problem 1, K-means).</b> Penang shops fall into three reproducible price tiers. Budget shops (32) charge on average 8.5% below the Penang median for the same items, Premium shops (22) 8.5% above, a 17% gap. Hypermarkets and the 99 Speedmart chain dominate the Budget tier; kedai runcit dominate the Premium tier.</li>
+  <li><b>When (Problem 2, regression).</b> Nescafe (+6.5% a year), Milo (+5.9%) and fresh milk (+3.7%) are getting dearer, while wheat flour (−4.6%) and eggs (−1.9%) are getting cheaper and sugar is flat. Prices are about 2.6% higher in the three weeks before Deepavali and do not rise before Chinese New Year or Hari Raya.</li>
+  <li><b>The two agree.</b> Holding item, time and district fixed, the regression finds hypermarkets 5.6% and supermarkets 3.8% cheaper than pasar mini, the same ordering as the K-means tiers, reached with a different method on different rows (price observations over four years rather than shop profiles over six months).</li>
+  <li><b>Where matters more than when.</b> The Café Cost Index barely moved (RM 80.58 in January 2024, RM 80.86 in December 2026), whereas choosing a Budget shop over a Premium one saves about 17% on every restock. Timing purchases around Deepavali saves about 2.6%, and only on that festival.</li>
+</ul>
+
+<h2>4.2 Limitations of the analytical solutions</h2>
+<ul>
+  <li><b>Data coverage.</b> PriceCatcher records shelf prices at surveyed shops only. It does not include wholesale or bulk prices, which many cafés actually pay, nor every shop in Penang. Milo is recorded only from July 2025 and fresh milk from 2024.</li>
+  <li><b>K-means.</b> The average silhouette (0.35) shows moderate separation: prices lie on a continuous scale, and the tiers are bands cut from it rather than sharply distinct groups. Missing items were imputed from the shop's own average, which may flatter a shop that is cheap on what it stocks. Tiers use the last six months and will drift.</li>
+  <li><b>Regression.</b> Effects are associations, not causes. Each festival occurred only four times; Deepavali always falls in October–November, so its effect cannot be fully separated from year-end movements such as egg prices. The model does not capture each shop's own price level and forecasts worse than the shop's last price (MAPE 9.4% vs 6.9%).</li>
+  <li><b>Evaluation.</b> The regression was tested on a single year (2026); the clustering has no ground truth, so it was judged by internal measures (SSE, silhouette, stability) rather than against known shop classes.</li>
+</ul>
+
+<h2>4.3 Reflection on analytical decisions</h2>
+<p>Several decisions changed the results or how confidently they can be stated; each is recorded in the project's iteration log (<code>docs/ITERATION_LOG.md</code>).</p>
+<ul>
+  <li><b>Relative prices instead of raw prices</b> (Problem 1). Clustering raw ringgit values would have let Nescafe and eggs dominate the distances. Dividing by the item's median put all items on one scale, so a tier means "cheap across the basket", not "cheap on the most expensive item".</li>
+  <li><b>Testing stability before trusting the tiers.</b> With one random start, only 64 of 100 seeds gave the final tiers; with 50 starts, all 100 did. Without this check, a different seed could have produced different recommendations. The bootstrap (mean ARI 0.88) then showed that the tiers survive changes in which shops are observed.</li>
+  <li><b>Clustered standard errors</b> (Problem 2). The ordinary p-values treated 81,673 rows as independent, although they come from 164 shops. Clustering by shop made four effects non-significant, including the kedai runcit premium. We report the clustered results, so that we do not over-claim.</li>
+  <li><b>Honest goodness of fit.</b> The headline R² of 0.987 came almost entirely from the item dummies. Reporting the within-item R² (0.186) and comparing against two baselines showed that the model explains systematic effects but should not be used to forecast a shop's price.</li>
+  <li><b>A time-based train/test split</b> rather than a random one, so that the test reflects the real use of predicting a year the model has not seen.</li>
+</ul>
+<p>Beyond the two analyses, the results were turned into an interactive web map (Capen GIS, <code>https://fatraelkarizm.github.io/Capen/</code>), built from the same output files, so that a café owner can look up the cheapest shops for their own shopping list. It is not part of the assessed analysis, but it shows how the findings can be used.</p>
 
 <h1>5. AI Usage Declaration and Critical Evaluation</h1>
-<p class="todo">To be written. Sources: docs/ITERATION_LOG.md (iterations 2–4).</p>
+
+<h2>5.1 AI tools used and how they supported the project</h2>
+<table>
+  <caption><span class="cap">Table 11:</span> AI usage declaration.</caption>
+  <tr><th style="width:24%">Item</th><th>Declaration</th></tr>
+  <tr><td>AI tool</td><td>Claude (Anthropic), used through the Claude Code assistant.</td></tr>
+  <tr><td>Purposes</td><td>Suggesting analysis steps and robustness checks; drafting and debugging R code; drafting explanations of methods; building the web map; proof-reading the report.</td></tr>
+  <tr><td>Suggestions adopted</td><td>Relative-price features and shop-average imputation for K-means; ARI-based seed and bootstrap stability tests; Breusch-Pagan test, generalised VIF and shop-clustered standard errors (<code>sandwich</code>, <code>lmtest</code>, <code>car</code>); the within-item R² and the two forecasting baselines; the smearing correction for back-transforming log predictions.</td></tr>
+  <tr><td>Modifications and corrections</td><td>Every number in this report was checked against the files in <code>outputs/</code> produced by our scripts. A row-order bug in AI-written R code was found and fixed (Section 5.2). Claims in AI-drafted text that did not match the data were rewritten. The choice of problems, dataset, items and recommendations are our own.</td></tr>
+</table>
+
+<h2>5.2 Critical evaluation: Problem 1 (K-means)</h2>
+<p><b>a. AI-generated R code that silently mis-labelled shops:</b> To attach tier names to clusters, the AI-written code merged the cluster table with a tier lookup using <code>merge()</code>. The tiers in the output table looked correct, but the PCA chart (Figure 6) coloured some shops with the wrong tier. We traced this to <code>merge()</code>, which re-sorts rows by the join key, so the tier column no longer lined up with the shop rows used for the chart. <b>How we evaluated it:</b> we compared the tier of each shop in the chart data with its tier in <code>02_shop_tiers.csv</code>. <b>Decision:</b> we replaced the merge with an update join that keeps row order (<code>wide[ord, tier := i.tier, on = "cluster"]</code>), re-ran the script and confirmed by file comparison that every shop's tier was unchanged and the chart now matches. The lesson is that code that runs without error can still be wrong, so each output has to be checked.</p>
+<p><b>b. Verifying a recommended parameter:</b> The AI recommended <code>nstart = 50</code>. Rather than accept it, we measured its effect: with <code>nstart = 1</code>, only 64 of 100 seeds reproduced the final tiers (mean ARI 0.953); with <code>nstart = 50</code>, 100 of 100 did. The recommendation was kept because the evidence supports it.</p>
+
+<h2>5.3 Critical evaluation: Problem 2 (regression)</h2>
+<p><b>a. Rejecting the model as a forecasting tool:</b> The initial plan, following the AI's suggestion, was to use the regression to forecast 2026 prices. We evaluated this against two simple baselines. The model beat the item's historical average (MAPE 9.4% vs 10.0%) but lost clearly to each shop's last known price (6.9%). <b>Decision:</b> we rejected the forecasting use and present the model only as an explanatory tool, with the last-price rule recommended for forecasting.</p>
+<p><b>b. Correcting over-confident inference:</b> The first version reported the ordinary <code>lm()</code> p-values, such as p = 6 × 10<sup>−130</sup> for Deepavali, and interpreted every shop-type and district effect as highly significant. We checked the model's assumptions: the Breusch-Pagan test rejected constant variance, and the rows are not independent because each shop appears hundreds of times. <b>Decision:</b> we recomputed all tests with shop-clustered standard errors. Deepavali remains significant (p = 8 × 10<sup>−37</sup>), but the kedai runcit premium (p = 0.083), pasar basah, Barat Daya and the sugar and tea-bag trends do not, and we changed our interpretation accordingly.</p>
+<p><b>c. An inflated fit statistic:</b> The AI-drafted evaluation described R² = 0.987 as an excellent fit. We recognised that this value is driven by the item dummies and added the within-item R² (0.186), which gives a realistic picture of what the model explains.</p>
 
 <h1>References</h1>
-<p class="todo">To be written.</p>
+<div class="refs">
+<p>Anthropic. (2026). <i>Claude</i> [Large language model]. https://www.anthropic.com/claude</p>
+<p>Barrett, T., Dowle, M., Srinivasan, A., Gorecki, J., Chirico, M., Hocking, T., &amp; Schwendinger, B. (2024). <i>data.table: Extension of 'data.frame'</i> [R package]. https://CRAN.R-project.org/package=data.table</p>
+<p>Breusch, T. S., &amp; Pagan, A. R. (1979). A simple test for heteroscedasticity and random coefficient variation. <i>Econometrica, 47</i>(5), 1287–1294. https://doi.org/10.2307/1911963</p>
+<p>Cameron, A. C., &amp; Miller, D. L. (2015). A practitioner's guide to cluster-robust inference. <i>Journal of Human Resources, 50</i>(2), 317–372. https://doi.org/10.3368/jhr.50.2.317</p>
+<p>Duan, N. (1983). Smearing estimate: A nonparametric retransformation method. <i>Journal of the American Statistical Association, 78</i>(383), 605–610. https://doi.org/10.1080/01621459.1983.10478017</p>
+<p>Fox, J., &amp; Weisberg, S. (2019). <i>An R companion to applied regression</i> (3rd ed.). Sage.</p>
+<p>Hartigan, J. A., &amp; Wong, M. A. (1979). Algorithm AS 136: A k-means clustering algorithm. <i>Journal of the Royal Statistical Society, Series C, 28</i>(1), 100–108. https://doi.org/10.2307/2346830</p>
+<p>Hubert, L., &amp; Arabie, P. (1985). Comparing partitions. <i>Journal of Classification, 2</i>(1), 193–218. https://doi.org/10.1007/BF01908075</p>
+<p>Maechler, M., Rousseeuw, P., Struyf, A., Hubert, M., &amp; Hornik, K. (2024). <i>cluster: Cluster analysis basics and extensions</i> [R package]. https://CRAN.R-project.org/package=cluster</p>
+<p>Ministry of Domestic Trade and Cost of Living (KPDN). (2026). <i>PriceCatcher: Transactional records</i> [Data set]. Department of Statistics Malaysia, data.gov.my. https://data.gov.my/data-catalogue/pricecatcher</p>
+<p>R Core Team. (2026). <i>R: A language and environment for statistical computing</i> (Version 4.6.1). R Foundation for Statistical Computing. https://www.R-project.org/</p>
+<p>Rousseeuw, P. J. (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis. <i>Journal of Computational and Applied Mathematics, 20</i>, 53–65. https://doi.org/10.1016/0377-0427(87)90125-7</p>
+<p>Runfola, D., Anderson, A., Baier, H., Crittenden, M., Dowker, E., Fuhrig, S., … Stefanidis, A. (2020). geoBoundaries: A global database of political administrative boundaries. <i>PLoS ONE, 15</i>(4), e0231866. https://doi.org/10.1371/journal.pone.0231866</p>
+<p>Wickham, H. (2016). <i>ggplot2: Elegant graphics for data analysis</i>. Springer. https://ggplot2.tidyverse.org</p>
+<p>Zeileis, A., &amp; Hothorn, T. (2002). Diagnostic checking in regression relationships. <i>R News, 2</i>(3), 7–10. https://CRAN.R-project.org/doc/Rnews/</p>
+<p>Zeileis, A., Köll, S., &amp; Graham, N. (2020). Various versatile variances: An object-oriented implementation of clustered covariances in R. <i>Journal of Statistical Software, 95</i>(1), 1–36. https://doi.org/10.18637/jss.v095.i01</p>
+</div>
+
+<h1 class="pb">Appendix A: Files and How to Reproduce</h1>
+<table>
+  <caption><span class="cap">Table 12:</span> Submitted files.</caption>
+  <tr><th style="width:42%">File</th><th>Purpose</th></tr>
+  <tr><td><code>run_all.R</code></td><td>Runs every script below in order.</td></tr>
+  <tr><td><code>R/common.R</code></td><td>Packages, basket of items, festival dates, colours, seed (24).</td></tr>
+  <tr><td><code>00_get_data.R</code></td><td>Downloads PriceCatcher and the lookup tables; builds <code>data/penang_cafe_prices.csv</code>.</td></tr>
+  <tr><td><code>01_eda_cafe_cost_index.R</code></td><td>Data quality checks, cleaning, descriptive statistics, Café Cost Index.</td></tr>
+  <tr><td><code>02_problem1_kmeans_where_to_buy.R</code></td><td>Problem 1: features, K-means, choice of k, stability tests, tier profiles.</td></tr>
+  <tr><td><code>03_problem2_regression_when_prices_rise.R</code></td><td>Problem 2: regression, diagnostics, clustered standard errors, evaluation, sensitivity.</td></tr>
+  <tr><td><code>data/penang_cafe_prices.csv</code></td><td>The dataset used (PriceCatcher subset, CC BY 4.0, redistributable with attribution).</td></tr>
+  <tr><td><code>outputs/</code>, <code>figures/</code></td><td>All tables and charts quoted in this report.</td></tr>
+</table>
+<p><b>To reproduce:</b> install R 4.6 or later, open the project folder and run <code>Rscript run_all.R</code>. Missing packages are installed automatically by <code>R/common.R</code>. The run takes a few minutes and rewrites <code>outputs/</code> and <code>figures/</code>; a clean run produced files identical to those in the submission.</p>
 
 </body>
 </html>

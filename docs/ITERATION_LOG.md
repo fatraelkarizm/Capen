@@ -240,3 +240,19 @@ totals are only highlighted when both shops have all 8 items. The card closes wi
 
 **Result.** JMS Pemborong vs Lotus's Sungai Dua for eggs: RM 10.15 vs RM 10.75, JMS cheaper by
 RM 0.60; baskets not compared because Lotus's Sungai Dua has 7 of 8 items recorded.
+
+---
+
+## Iteration 14 · 2027-01-01 · Report: Discussion, AI declaration, references
+
+**Gap.** The report had no Discussion, AI Usage Declaration, References or appendix, all required
+by the brief (Section 6.1).
+
+**Action.** Wrote Section 4 (key findings, limitations, reflection on decisions, drawn from
+iterations 1–4 of this log), Section 5 (declaration table; critical evaluation with two cases
+for Problem 1 and three for Problem 2), 16 APA references, and Appendix A (files and how to
+reproduce).
+
+**Result.** Report complete in content: 27 pages including cover and Appendix A; still over the
+20-page guide, so trimming (iteration 6 plan) is the next step. The AI-evaluation cases must be
+checked by the group against what each member actually did before submission.

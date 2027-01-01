@@ -192,10 +192,18 @@
   .bar { display:flex; align-items:center; gap:8px; margin:4px 0; }
   .bar span:first-child { width:130px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .bar .b { height:8px; border-radius:4px; background:var(--accent-hi); }
-  #shop { display:none; position:absolute; right:372px; bottom:96px; z-index:7; width:min(340px, calc(100% - 40px)); max-height:calc(100% - 180px); overflow-y:auto;
-    background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px rgba(15,23,42,.16); padding:16px 18px; }
+  #shop { display:none; position:absolute; right:372px; bottom:96px; z-index:7; width:min(360px, calc(100% - 40px)); max-height:calc(100% - 170px); overflow-y:auto;
+    background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px rgba(15,23,42,.14); padding:16px 18px; }
   #shop.on { display:block; } body.nr #shop { right:16px; }
-  @media (max-width:1100px) { #shop { right:16px; bottom:92px; width:min(340px, calc(100% - 32px)); } }
+  #shop .skpis { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 6px; }
+  #shop .skpi { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 11px; }
+  #shop .skpi small { display:block; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); }
+  #shop .skpi b { display:block; font-size:18px; font-weight:700; margin:2px 0; font-variant-numeric:tabular-nums; color:var(--text); }
+  #shop .skpi span { font-size:11px; font-weight:600; }
+  #shop .skpi span.d { color:#059669; } #shop .skpi span.u { color:#e11d48; } #shop .skpi span.m { color:var(--mute); }
+  #shop .sdlt { font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; }
+  #shop .sdlt.d { color:#059669; } #shop .sdlt.u { color:#e11d48; }
+  @media (max-width:1100px) { #shop { right:16px; bottom:92px; width:min(350px, calc(100% - 32px)); } }
   .close { float:right; background:none; border:0; color:var(--mute); cursor:pointer; font-size:16px; }
   table { width:100%; border-collapse:collapse; } td { padding:3px 0; border-bottom:1px solid var(--line); } td.r { text-align:right; font-variant-numeric:tabular-nums; }
   .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:600; color:#fff; }
@@ -700,20 +708,27 @@ function showShop(code) {
   const p = G.features.find(f => f.properties.code === code).properties;
   const last = it => { const s = p.prices[it]; for (let i = S.t; i >= 0; i--) if (s[i] != null) return [s[i], i]; return null; };
   const approx = ['postcode','district','area'].includes(p.precision);
+  const curItem = p.prices[S.item] && last(S.item);
+  const medItem = D.median[S.item]?.[S.t];
+  const itemPct = (curItem && medItem) ? ((curItem[0] - medItem) / medItem) * 100 : null;
+  let avail = 0, bTot = 0;
+  D.items.forEach(it => { const l = p.prices[it] && last(it); if (l) { avail++; if (it !== 'Milo 900g') bTot += l[0]; } });
   document.getElementById('shop').className = 'on';
   document.getElementById('shop').innerHTML = `
     <button class="close" onclick="closeShop()"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-    <h2 style="margin-top:0">Shop</h2><h1>${p.name}</h1>
-    <p class="sub">${p.type} · ${p.district}</p>
-    <p><span class="tag" style="background:${TIER_COL[p.tier]}">${p.tier}</span>
-      ${p.index ? ` price index ${p.index.toFixed(3)} (${((p.index-1)*100).toFixed(1)}% vs median)` : ''}</p>
-    ${approx ? '<p class="note">Location is approximate.</p>' : ''}
-    <h2>${S.item} over time</h2>${chart(p.prices[S.item] || D.months.map(()=>null), D.median[S.item])}
-    <h2>Last known price, up to ${mlabel(D.months[S.t])}</h2>
-    <table>${D.items.map(it => { const l = p.prices[it] && last(it);
-      return `<tr><td>${it}</td><td class="r">${l ? rm(l[0]) : '–'}</td><td class="r note">${l && l[1] !== S.t ? mlabel(D.months[l[1]]) : ''}</td></tr>`; }).join('')}</table>
-    <button class="btn cmpbtn ${CMP === code ? 'on' : ''}" onclick="toggleCompare(${code})">${CMP === code ? 'Picked: click another shop to compare' : CMP ? '+ Compare with picked shop' : '+ Compare'}</button>
-    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 0">`;
+    <h2 style="margin-top:0">Shop detail</h2><h1 style="font-size:17px;line-height:1.25">${p.name}</h1>
+    <p class="sub" style="margin:3px 0 8px">${p.type} · ${p.district}${approx ? ' · <span style="color:#d97706">Approx. location</span>' : ''}</p>
+    <p style="margin:0"><span class="tag" style="background:${TIER_COL[p.tier]}">${p.tier}</span>
+      ${p.index ? `<span class="note" style="margin-left:6px">index ${p.index.toFixed(3)} (${p.index < 1 ? '' : '+'}${((p.index-1)*100).toFixed(1)}% vs median)</span>` : ''}</p>
+    <div class="skpis">
+      <div class="skpi"><small>${S.item}</small><b>${curItem ? rm(curItem[0]) : '–'}</b>${itemPct != null ? `<span class="${itemPct <= 0 ? 'd' : 'u'}">${itemPct <= 0 ? '↓ ' : '↑ '}${Math.abs(itemPct).toFixed(1)}% vs median</span>` : '<span class="m">No recent price</span>'}</div>
+      <div class="skpi"><small>Basket est.</small><b>${bTot ? rm(bTot) : '–'}</b><span class="m">${avail}/${D.items.length} items tracked</span></div>
+    </div>
+    <h2 style="margin:12px 0 6px">${S.item} over time</h2>${chart(p.prices[S.item] || D.months.map(()=>null), D.median[S.item])}
+    <h2 style="margin:14px 0 6px">Last known prices · up to ${mlabel(D.months[S.t])}</h2>
+    <table>${D.items.map(it => { const l = p.prices[it] && last(it); const m = D.median[it]?.[S.t]; const diff = (l && m) ? l[0] - m : null;
+      return `<tr><td>${it}</td><td class="r">${l ? rm(l[0]) : '–'}</td><td class="r">${diff != null ? `<span class="sdlt ${diff <= 0 ? 'd' : 'u'}">${diff <= 0 ? '−' : '+'}RM ${Math.abs(diff).toFixed(2)}</span>` : '<span class="note">–</span>'}</td></tr>`; }).join('')}</table>
+    <button class="btn primary cmpbtn ${CMP === code ? 'on' : ''}" style="border-style:solid" onclick="toggleCompare(${code})">${CMP === code ? 'Picked: click another shop to compare' : CMP ? '+ Compare with picked shop' : '+ Compare'}</button>`;
   if (CMP && CMP !== code) compareCard(CMP, code);
   map.getSource('shops') && map.setFilter('sel', ['==', ['get','code'], code]);
 }

@@ -343,9 +343,9 @@
   <section id="overview">
     <h2 style="margin-top:0">Café Cost Index</h2>
     <div class="kpi3"><div><small>Basket cost</small><b id="k-cci">–</b><span class="delta" id="k-delta"></span><div class="note" id="k-mon"></div></div>
-      <div><small>Shops shown</small><b id="k-n">–</b><div class="note">with current filters</div></div></div>
-    <div class="range" id="k-range"></div>
-    <div class="ins"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><div><b class="t">Best value</b><span id="k-ins"></span></div></div>
+      <div><small>Shops shown</small><b id="k-n">–</b><div class="note">filtered</div></div></div>
+    <div class="range" id="k-range" style="opacity:.85;margin-top:6px"></div>
+    <div class="ins" style="margin:10px 0;padding:9px 11px;font-size:12px"><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><div><b class="t">Best value</b><span id="k-ins"></span></div></div>
     <div class="segt" id="rtabs"><button data-t="cheap" class="on">Cheapest</button><button data-t="type">By shop type</button><button data-t="dist">By district</button></div>
     <div class="tabp on" id="tp-cheap"><div class="segt sm" id="rmode"><button data-m="item" class="on">Per item</button><button data-m="basket">Basket total</button></div><div class="note" id="rank-title" style="margin-bottom:4px"></div><ol class="rank" id="rank"></ol></div>
     <div class="tabp" id="tp-type"><div class="note" style="margin-bottom:6px">Basket of 8 ingredients, last 6 months</div><div id="by-type"></div></div>
@@ -585,11 +585,11 @@ function render() {
   const dlt = (v, ref) => { const x = v - ref; return `<small class="${x < 0 ? 'd' : 'u'}">${x < 0 ? '−' : '+'}RM ${Math.abs(x).toFixed(2)}</small>`; };
   if (RM_MODE === 'item') {
     const showAll = window._rankAll === true;
-    const shown = showAll ? ranked : ranked.slice(0, 5);
-    document.getElementById('rank-title').textContent = `Cheapest ${S.item}, ${mlabel(m)}${ME ? ` · within ${PL.maxKm} km` : ''} · vs median ${med ? rm(med) : 'n/a'}`;
+    const shown = showAll ? ranked : ranked.slice(0, 3);
+    document.getElementById('rank-title').textContent = `Top ${showAll ? ranked.length : Math.min(3, ranked.length)} cheapest · ${S.item} (median ${med ? rm(med) : 'n/a'})`;
     document.getElementById('rank').innerHTML = ranked.length ? shown.map((x,i) =>
       `<li data-c="${x.f.properties.code}"><span class="i">${i+1}</span><span>${x.f.properties.name}<br><span class="note">${x.f.properties.type || ''}${ME ? ' · ' + kmTxt(km(x.f)) : ''}</span></span><span class="p">${rm(x.p)}${med ? dlt(x.p, med) : ''}</span></li>`).join('')
-      + (ranked.length > 5 ? `<li style="border:0;padding:8px 0 2px;cursor:pointer;color:var(--accent-hi);font-weight:600;font-size:12px" onclick="event.stopPropagation();window._rankAll=!window._rankAll;render()">${showAll ? 'Show top 5 ←' : `View all ${ranked.length} shops →`}</li>` : '')
+      + (ranked.length > 3 ? `<li style="border:0;padding:8px 0 2px;cursor:pointer;color:var(--accent-hi);font-weight:600;font-size:12px" onclick="event.stopPropagation();window._rankAll=!window._rankAll;render()">${showAll ? 'Show top 3 ←' : `View all ${ranked.length} shops →`}</li>` : '')
       : '<li class="note">No shop priced this item in this month.</li>';
   } else {
     const BK = D.items.filter(it => it !== 'Milo 900g'), ref = BK.reduce((a, it) => a + medianNow(it), 0);

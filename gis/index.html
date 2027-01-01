@@ -7,23 +7,67 @@
 <link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 <style>
-  :root { --bg:#f4f5f7; --panel:#ffffff; --line:#e7e9ee; --text:#1f2328; --mute:#6b7280;
-          --budget:#2f9e5b; --mid:#e0a526; --premium:#d9473f; --none:#9aa1ab; --accent:#f29d1f; --accent-soft:#fff6e8; }
-  input[type=checkbox] { accent-color:var(--accent); width:15px; height:15px; }
+  :root { --bg:#f8fafc; --panel:#ffffff; --line:#e2e8f0; --text:#0f172a; --mute:#64748b;
+          --budget:#059669; --mid:#d97706; --premium:#e11d48; --none:#94a3b8;
+          --accent:#0f172a; --accent-soft:#f1f5f9; --accent-hi:#0d9488; --accent-hi-soft:#f0fdfa; --accent-hi-line:#99f6e4; }
+  input[type=checkbox] { accent-color:var(--accent-hi); width:14px; height:14px; cursor:pointer; }
   * { box-sizing:border-box; }
-  body { margin:0; font:13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text);
-         display:grid; grid-template-columns:var(--nw,220px) 1fr; transition:grid-template-columns .25s; height:100vh; overflow:hidden; }
+  body { margin:0; font:13px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text);
+         -webkit-font-smoothing:antialiased; display:grid; grid-template-columns:var(--nw,228px) 1fr; transition:grid-template-columns .22s cubic-bezier(.4,0,.2,1); height:100vh; overflow:hidden; }
   body.nc { --nw:64px; }
-  #nav { background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; padding:18px 10px; overflow:hidden; }
-  #nav .brand { padding:0 6px 18px; }
-  #nav a { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; color:var(--text); text-decoration:none;
-           font-weight:500; white-space:nowrap; cursor:pointer; }
-  #nav a:hover { background:var(--bg); } #nav a.on { background:var(--accent-soft); color:#b86e00; font-weight:700; }
-  #nav a svg { flex:none; } #nav .grow { flex:1; }
+  #nav { background:#ffffff; border-right:1px solid var(--line); display:flex; flex-direction:column; padding:18px 10px; overflow:hidden; color:var(--text); }
+  #nav .brand { padding:2px 8px 20px; }
+  #nav .brand b { color:#0f172a; letter-spacing:-.02em; } #nav .brand b span { color:#0d9488; }
+  #nav a { display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:8px; color:#475569; text-decoration:none;
+           font-weight:500; font-size:13px; white-space:nowrap; cursor:pointer; transition:background .15s, color .15s; margin-bottom:2px; }
+  #nav a:hover { background:#f1f5f9; color:#0f172a; }
+  #nav a.on { background:#f0fdfa; color:#0f766e; font-weight:600; box-shadow:inset 2px 0 0 #0d9488; }
+  #nav a svg { flex:none; opacity:.85; } #nav a.on svg { opacity:1; } #nav .grow { flex:1; }
   body.nc #nav .lbl, body.nc #nav .brand h1 { display:none; } body.nc #nav .col svg { transform:rotate(180deg); }
   main { overflow:hidden; height:100vh; } .view { display:none; height:100vh; } .view.on { display:block; }
   #v-map.on { display:grid; grid-template-columns:var(--lw,270px) 1fr var(--rw,340px); transition:grid-template-columns .25s; }
   .page { overflow-y:auto; padding:32px 40px; } .page > h1 { font-size:24px; margin:0 0 4px; } .page > p.sub { margin-bottom:24px; max-width:760px; }
+  .about-kpis { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 22px; }
+  .about-kpi { display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 13px; font-size:13px; font-weight:600; color:var(--text); box-shadow:0 1px 2px rgba(15,23,42,.03); font-variant-numeric:tabular-nums; }
+  .about-kpi svg { color:var(--mute); flex:none; }
+  .grid3 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
+  @media (max-width:1180px) { .grid3 { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+  @media (max-width:760px) { .grid3 { grid-template-columns:1fr; } }
+  .acard { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; display:flex; flex-direction:column; gap:10px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+  .acard .ahd { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; font-weight:700; color:var(--mute); letter-spacing:.02em; }
+  .acard .abdg { font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; background:#f1f5f9; color:#475569; border:1px solid var(--line); border-radius:6px; padding:2px 7px; white-space:nowrap; }
+  .acard h3 { display:flex; align-items:center; gap:8px; margin:0; font-size:16px; font-weight:700; letter-spacing:-.01em; color:var(--text); }
+  .acard h3 svg { color:#475569; flex:none; }
+  .acard .atag { display:inline-block; width:max-content; font-size:11px; font-weight:600; color:#475569; background:#f8fafc; border:1px solid var(--line); border-radius:999px; padding:2px 10px; }
+  .acard p { margin:0; font-size:13px; color:#334155; line-height:1.55; }
+  .acard .sublab { font-size:11px; font-weight:700; color:var(--text); margin-top:4px; }
+  .acard .apills { display:flex; flex-wrap:wrap; gap:6px; }
+  .acard .apill { font-size:11.5px; color:#334155; background:#f8fafc; border:1px solid var(--line); border-radius:7px; padding:3px 9px; }
+  .acard .tiers { display:flex; flex-wrap:wrap; gap:8px; margin-top:2px; }
+  .acard .tier { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; border-radius:999px; padding:4px 10px; border:1px solid transparent; }
+  .acard .tier i { width:7px; height:7px; border-radius:50%; display:inline-block; }
+  .acard .tier.b { background:#ecfdf5; color:#047857; border-color:#a7f3d0; } .acard .tier.b i { background:#059669; }
+  .acard .tier.m { background:#fffbeb; color:#b45309; border-color:#fde68a; } .acard .tier.m i { background:#d97706; }
+  .acard .tier.p { background:#fff1f2; color:#be123c; border-color:#fecdd3; } .acard .tier.p i { background:#e11d48; }
+  .acard .anote { display:flex; align-items:flex-start; gap:8px; background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 11px; font-size:12px; color:#475569; margin-top:auto; }
+  .acard .anote svg { flex:none; margin-top:1px; color:#64748b; }
+  .mape { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:4px; }
+  .mape .mlab { font-size:11.5px; font-weight:600; color:var(--text); margin-bottom:5px; }
+  .mape .mlab small { display:block; font-weight:500; color:var(--mute); }
+  .mape .mbar { display:flex; align-items:center; gap:8px; }
+  .mape .mtrack { flex:1; height:7px; background:#f1f5f9; border-radius:999px; overflow:hidden; }
+  .mape .mfill { height:100%; border-radius:999px; background:#64748b; }
+  .mape .mfill.best { background:#0d9488; }
+  .mape .mval { font-size:11.5px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums; }
+  .acard.warn { background:linear-gradient(180deg, #fffbeb 0%, #fef9e7 100%); border-color:#fde68a; border-left:4px solid #d97706; }
+  .acard.warn .ahd, .acard.warn h3, .acard.warn h3 svg { color:#92400e; }
+  .acard.warn ul { margin:4px 0 0; padding-left:18px; font-size:13px; color:#1f2937; display:flex; flex-direction:column; gap:7px; line-height:1.45; }
+  .team-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+  .tmem { display:flex; align-items:center; gap:9px; background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+  .tmem .av { width:28px; height:28px; border-radius:50%; background:#e2e8f0; color:#334155; display:grid; place-items:center; font-size:11px; font-weight:700; flex:none; }
+  .tmem.lead .av { background:#e0f2fe; color:#0369a1; }
+  .tmem b { display:block; font-size:11.5px; color:var(--text); line-height:1.25; }
+  .tmem small { font-size:10.5px; color:var(--mute); }
   .grid2 { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px; }
   .page .dec, .page .panel { background:#fff; margin:0; } .panel { border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
   .panel h3 { margin:0 0 8px; font-size:14px; }
@@ -32,30 +76,31 @@
   table.list td { padding:8px 12px; } table.list tr.go { cursor:pointer; } table.list tr.go:hover td { background:var(--accent-soft); }
   svg.i { vertical-align:-3px; flex:none; } .btn svg.i { margin-right:6px; }
   .kpi2 .bdg svg.i { vertical-align:0; } .take .ic { color:#b86e00; }
-  .card2, .kpi2, .take { box-shadow:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.03); transition:box-shadow .15s, transform .15s; }
-  .kpi2:hover, .card2.lift:hover { box-shadow:0 8px 24px rgba(16,24,40,.08); transform:translateY(-1px); }
-  .sect { display:flex; align-items:center; gap:10px; margin:26px 0 12px; } .sect h2 { font-size:17px; margin:0; } .sect::after { content:''; flex:1; height:1px; background:var(--line); }
+  .card2, .kpi2, .take { box-shadow:0 1px 2px rgba(15,23,42,.04); transition:box-shadow .18s, border-color .18s, transform .18s; }
+  .kpi2:hover, .card2.lift:hover { box-shadow:0 4px 16px rgba(15,23,42,.06); border-color:#cbd5e1; transform:translateY(-1px); }
+  .sect { display:flex; align-items:center; gap:10px; margin:28px 0 12px; } .sect h2 { font-size:15px; font-weight:600; letter-spacing:-.01em; margin:0; } .sect::after { content:''; flex:1; height:1px; background:var(--line); }
   .acts { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; }
-  .act { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; display:flex; gap:14px; }
-  .act .ib { width:38px; height:38px; border-radius:10px; display:grid; place-items:center; flex:none; background:var(--accent-soft); color:#b86e00; }
-  .act .q { font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--mute); }
-  .act .a { font-size:15px; font-weight:800; margin:3px 0 6px; } .act .why { color:var(--mute); font-size:13px; line-height:1.5; }
-  .bdg2 { width:28px; height:28px; border-radius:8px; background:#fff3d6; color:#b86e00; display:inline-grid; place-items:center; }
-  .act ul { margin:6px 0 0; padding-left:18px; font-size:13px; } .act li { margin:3px 0; } .act li.go { cursor:pointer; } .act li.go:hover { color:#b86e00; }
-  .fcard { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
-  .fcard .big { font-size:30px; font-weight:800; margin:6px 0; font-variant-numeric:tabular-nums; }
-  .verdict { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; border-radius:999px; padding:3px 10px; }
-  .verdict.warn { background:#fdecec; color:#b42318; } .verdict.ok { background:#e9f8ef; color:#1e7b45; }
-  .phead { display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
-  .phead .eyebrow { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); }
-  .phead .eyebrow b { color:#b86e00; } .phead .eyebrow i { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--budget); margin-right:6px; font-style:normal; }
-  .phead h1 { font-size:26px; margin:2px 0 0; } .phead .grow { flex:1; }
-  .phead select { width:auto; min-width:200px; height:38px; border-radius:10px; font-weight:600; }
-  .take { display:flex; gap:14px; align-items:center; background:#fffbeb; border:1px solid #fde3a3; border-radius:14px; padding:16px 18px; margin-bottom:16px; }
-  .take .ic { width:42px; height:42px; border-radius:10px; background:#fff3d6; display:grid; place-items:center; flex:none; font-size:20px; }
-  .take .lab { font-size:11px; font-weight:800; letter-spacing:.08em; color:#b86e00; text-transform:uppercase; }
-  .take .lab span { background:#d9f2e3; color:#1e7b45; border-radius:10px; padding:1px 8px; margin-left:6px; letter-spacing:0; text-transform:none; }
-  .take p { margin:4px 0 0; font-size:14px; } .take .grow { flex:1; } .take .btn { background:#d97706; border-color:#d97706; color:#fff; }
+  .act { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; display:flex; gap:14px; }
+  .act .ib { width:36px; height:36px; border-radius:9px; display:grid; place-items:center; flex:none; background:var(--accent-hi-soft); color:var(--accent-hi); }
+  .act .q { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); }
+  .act .a { font-size:15px; font-weight:700; letter-spacing:-.01em; margin:3px 0 6px; } .act .why { color:var(--mute); font-size:13px; line-height:1.5; }
+  .bdg2 { width:26px; height:26px; border-radius:7px; background:var(--accent-hi-soft); color:var(--accent-hi); display:inline-grid; place-items:center; }
+  .act ul { margin:6px 0 0; padding-left:18px; font-size:13px; } .act li { margin:3px 0; } .act li.go { cursor:pointer; } .act li.go:hover { color:var(--accent-hi); }
+  .fcard { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .fcard .big { font-size:28px; font-weight:700; letter-spacing:-.02em; margin:6px 0; font-variant-numeric:tabular-nums; }
+  .verdict { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:600; border-radius:6px; padding:3px 9px; }
+  .verdict.warn { background:#fff1f2; color:#be123c; border:1px solid #fecdd3; } .verdict.ok { background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; }
+  .phead { display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+  .phead .eyebrow { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); }
+  .phead .eyebrow b { color:var(--accent-hi); } .phead .eyebrow i { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--budget); margin-right:6px; font-style:normal; }
+  .phead h1 { font-size:24px; font-weight:700; letter-spacing:-.02em; margin:2px 0 0; } .phead .grow { flex:1; }
+  .phead select { width:auto; min-width:200px; height:36px; border-radius:8px; font-weight:500; background:#fff; }
+  .take { display:flex; gap:14px; align-items:center; background:#f0fdfa; border:1px solid #99f6e4; border-radius:12px; padding:15px 18px; margin-bottom:16px; }
+  .take .ic { width:38px; height:38px; border-radius:9px; background:#ccfbf1; color:#0f766e; display:grid; place-items:center; flex:none; font-size:18px; }
+  .take .lab { font-size:10px; font-weight:700; letter-spacing:.08em; color:#0f766e; text-transform:uppercase; }
+  .take .lab span { background:#0f766e; color:#fff; border-radius:4px; padding:1px 6px; margin-left:6px; letter-spacing:.02em; text-transform:none; font-size:10px; }
+  .take p { margin:4px 0 0; font-size:13.5px; color:#134e4a; } .take .grow { flex:1; } .take .btn { background:#0f172a; border-color:#0f172a; color:#fff; box-shadow:none; }
+  .take .btn:hover { background:#1e293b; border-color:#1e293b; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin-bottom:16px; }
   .kpi2 { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; position:relative; }
   .kpi2 small { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); }
@@ -81,7 +126,7 @@
   .calc .out { border-radius:12px; padding:14px 16px; } .calc .out small { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
   .calc .out b { display:block; font-size:26px; margin:4px 0; font-variant-numeric:tabular-nums; }
   .calc .m { background:#e9f8ef; border:1px solid #bfe8cf; color:#1e7b45; } .calc .y { background:#111827; color:#fff; } .calc .y small { color:#fbbf24; }
-  .pillv { display:inline-block; border:1px solid #f5c46b; background:#fffbeb; color:#b86e00; border-radius:999px; padding:2px 10px; font-weight:700; font-size:12px; }
+  .pillv { display:inline-block; border:1px solid var(--accent-hi-line); background:var(--accent-hi-soft); color:#0f766e; border-radius:999px; padding:2px 10px; font-weight:600; font-size:12px; }
   .chipv { display:inline-block; border-radius:999px; padding:1px 8px; font-size:12px; font-weight:700; }
   .chipv.d { background:#e9f8ef; color:#1e7b45; border:1px solid #bfe8cf; } .chipv.u { background:#fdecec; color:#b42318; border:1px solid #f6c7c3; }
   @media (max-width:900px) { .calc { grid-template-columns:1fr; } .cards2 { grid-template-columns:1fr; } .take { flex-wrap:wrap; } }
@@ -131,13 +176,13 @@
   #timebar { position:absolute; left:16px; right:16px; bottom:24px; background:#fff; border:1px solid var(--line); box-shadow:0 4px 16px rgba(20,30,50,.08);
              border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:12px; }
   #timebar input { flex:1; accent-color:var(--accent); }
-  #play { background:var(--accent); border:0; border-radius:50%; width:30px; height:30px; cursor:pointer; color:#fff; font-size:13px; }
+  #play { background:var(--accent); border:0; border-radius:50%; width:30px; height:30px; cursor:pointer; color:#fff; font-size:13px; display:grid; place-items:center; }
   #month { font-weight:600; min-width:74px; font-variant-numeric:tabular-nums; }
   #legend { position:absolute; top:16px; left:16px; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 4px 16px rgba(20,30,50,.08); padding:10px 12px; }
   #legend .row { display:flex; align-items:center; gap:8px; }
   .grad { width:160px; height:8px; border-radius:4px; background:linear-gradient(90deg,#2f9e5b,#e6e1d3,#d9473f); }
   .kpi { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .kpi div { background:var(--accent-soft); border-color:#fde3b8 !important; border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .kpi div { background:var(--accent-hi-soft); border:1px solid var(--accent-hi-line) !important; border-radius:8px; padding:10px; }
   .kpi b { display:block; font-size:18px; font-variant-numeric:tabular-nums; } .kpi small { color:var(--mute); }
   ol.rank { margin:0; padding:0; list-style:none; }
   ol.rank li { display:flex; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); cursor:pointer; }
@@ -146,7 +191,7 @@
   ol.rank .i { color:var(--mute); width:18px; }
   .bar { display:flex; align-items:center; gap:8px; margin:4px 0; }
   .bar span:first-child { width:130px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .bar .b { height:8px; border-radius:4px; background:var(--accent); }
+  .bar .b { height:8px; border-radius:4px; background:var(--accent-hi); }
   #shop { display:none; } #shop.on { display:block; }
   .close { float:right; background:none; border:0; color:var(--mute); cursor:pointer; font-size:16px; }
   table { width:100%; border-collapse:collapse; } td { padding:3px 0; border-bottom:1px solid var(--line); } td.r { text-align:right; font-variant-numeric:tabular-nums; }
@@ -218,8 +263,8 @@
   .kpi3 small { font-size:11px; color:var(--mute); font-weight:600; letter-spacing:.04em; text-transform:uppercase; display:block; }
   .kpi3 b { display:block; font-size:22px; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
   .delta { font-size:12px; font-weight:700; } .delta.d { color:#1e7b45; } .delta.u { color:#b42318; }
-  .ins { margin:14px 0; background:#fffbeb; border:1px solid #fde3a3; border-radius:12px; padding:12px; display:flex; gap:10px; font-size:13px; line-height:1.45; }
-  .ins svg { color:#b86e00; margin-top:1px; } .ins b.t { display:block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#b86e00; margin-bottom:2px; }
+  .ins { margin:14px 0; background:#f0fdfa; border:1px solid #99f6e4; border-radius:10px; padding:11px 12px; display:flex; gap:10px; font-size:12.5px; line-height:1.45; color:#134e4a; }
+  .ins svg { color:#0f766e; margin-top:1px; } .ins b.t { display:block; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#0f766e; margin-bottom:2px; }
   .segt { display:flex; background:#f2f4f7; border-radius:10px; padding:3px; margin:6px 0 10px; }
   .segt button { flex:1; border:0; background:none; padding:7px 4px; border-radius:8px; font:inherit; font-size:12px; font-weight:600; color:var(--mute); cursor:pointer; }
   .segt button.on { background:#fff; color:var(--text); box-shadow:0 1px 3px rgba(16,24,40,.12); }
@@ -248,7 +293,7 @@
 </head>
 <body>
 <nav id="nav">
-  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="11" fill="none" stroke="#f29d1f" stroke-width="3"/><circle cx="15" cy="15" r="4" fill="#1f2328"/><path d="M15 0v6M15 24v6M0 15h6M24 15h6" stroke="#1f2328" stroke-width="2"/></svg><h1><b>Capen<span>GIS</span></b></h1></div>
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 30 30"><circle cx="15" cy="15" r="10.5" fill="none" stroke="#0d9488" stroke-width="2.5"/><circle cx="15" cy="15" r="3.5" fill="#0f172a"/><path d="M15 2v5M15 23v5M2 15h5M23 15h5" stroke="#64748b" stroke-width="2" stroke-linecap="round"/></svg><h1><b>Capen<span>GIS</span></b></h1></div>
   <a data-v="home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span class="lbl">Executive overview</span></a>
   <a data-v="plan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg><span class="lbl">Shopping planner</span></a>
   <a data-v="map"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span class="lbl">Price map</span></a>
@@ -280,16 +325,16 @@
 <div id="map">
   <div id="topbar">
     <button class="btn" id="tg-left" title="Show or hide filters" onclick="side('nl')"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<span class="cnt" id="f-cnt" style="display:none"></span></button>
-    <div id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <div id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <input id="q" placeholder="Search shop, area or district (e.g. Lotus Sungai Dua)" autocomplete="off"><div id="results" class="card"></div></div>
     <button class="btn" id="near" title="Rank the cheapest shops near you"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Near me</button>
     <button class="btn" onclick="help(true)">? How to read</button>
-    <button class="btn primary" id="tg-right" title="Show or hide insights" onclick="side('nr')">Insights</button>
+    <button class="btn primary" id="tg-right" title="Show or hide insights" onclick="side('nr')"><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Executive Insights <span class="cnt" style="background:rgba(255,255,255,.22);color:#fff;margin-left:4px">2</span></button>
   </div>
   <div id="legend"></div>
   <div id="cmpcard"></div>
   <div id="layers" class="card"><b>Layers</b><label class="chk"><input type="checkbox" id="ly-d" checked>District fill</label><label class="chk"><input type="checkbox" id="ly-s" checked>Shops</label></div>
-  <div id="timebar"><button id="play" title="Play"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v14l11-7z" fill="currentColor"/></svg></button><input id="slider" type="range" min="0" step="1"><span id="month"></span></div>
+  <div id="timebar"><button id="play" title="Play"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v14l11-7z" fill="currentColor"/></svg></button><div style="flex:1;display:flex;flex-direction:column;gap:3px"><input id="slider" type="range" min="0" step="1" style="width:100%"><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mute);padding:0 2px;user-select:none"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div></div><span id="month"></span></div>
 </div>
 
 <aside id="right">
@@ -374,17 +419,83 @@
   <table class="list" id="rank-table"></table></div>
 
 
-<div id="v-about" class="view page"><h1>Data &amp; method</h1>
-  <div class="grid2">
-    <div class="panel"><h3>Data</h3><p>PriceCatcher by KPDN (Ministry of Domestic Trade and Cost of Living), on data.gov.my under CC BY 4.0. Each record is the price of one item at one shop on one day.
-      The Penang subset has 125,327 records from 169 shops in five districts, Jan 2023 to Dec 2026.</p>
-      <p>Basket: sugar, wheat flour, eggs, sweetened creamer, margarine, Milo, fresh milk, tea bags and Nescafe.</p></div>
-    <div class="panel"><h3>Where to buy: K-means</h3><p>Each shop's price for each item is divided by the Penang median for that item, then shops are grouped into k = 3 tiers (Budget, Mid-range, Premium), chosen with the elbow and silhouette methods. Shops with fewer than 6 of the 9 basket items are not ranked.</p></div>
-    <div class="panel"><h3>When prices rise: regression</h3><p>Linear regression on log(price) with item, time trend, shop type, district and festival windows. On 2026 data the shop's own last price (MAPE 6.9%) beats the model (9.4%), so the model is used to explain, not to forecast.</p></div>
-    <div class="panel"><h3>Map</h3><p>Shop locations come from geocoding PriceCatcher addresses with OpenStreetMap Nominatim, with hand-checked fixes for some stores. Shops that could not be found sit near their district centre and are marked approximate. District boundaries: geoBoundaries (CC BY 4.0).</p></div>
-    <div class="panel"><h3>Limitations</h3><p>Shelf prices at surveyed shops, not wholesale. Shops are not priced every day and some items start later (fresh milk 2024, Milo July 2025). Festival effects are associations, not causes.</p></div>
-    <div class="panel"><h3>Team</h3><p>CPC351 Group 24, Universiti Sains Malaysia: Fatra Al Khawarizmi (lead), Guillofrand Mouassami, Mahmood-Ul-Hasan Shah, Jihan Aqilah Hartono.</p></div>
-  </div></div>
+<div id="v-about" class="view page">
+  <h1>Data &amp; method</h1>
+  <p class="sub">Sources, statistical models, and methodology behind CapenGIS Penang price intelligence</p>
+  <div class="about-kpis">
+    <div class="about-kpi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>125,327 Records</div>
+    <div class="about-kpi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5M4 9v10h16V9M9 19v-6h6v6"/></svg>169 Shops</div>
+    <div class="about-kpi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>5 Districts</div>
+    <div class="about-kpi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Jan 2023 – Dec 2026</div>
+  </div>
+  <div class="grid3">
+    <div class="acard">
+      <div class="ahd"><span>Data Source &amp; Basket</span><span class="abdg">Data Source</span></div>
+      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>Data: PriceCatcher by KPDN</h3>
+      <span class="atag">CC BY 4.0 · data.gov.my</span>
+      <p>PriceCatcher by KPDN (Ministry of Domestic Trade and Cost of Living). Each record captures the price of one item at one shop on one day. Penang subset spans Jan 2023 to Dec 2026.</p>
+      <div class="sublab">9 Basket Items Tracked</div>
+      <div class="apills">
+        <span class="apill">Sugar</span><span class="apill">Wheat flour</span><span class="apill">Eggs</span><span class="apill">Sweetened creamer</span><span class="apill">Margarine</span><span class="apill">Milo</span><span class="apill">Fresh milk</span><span class="apill">Tea bags</span><span class="apill">Nescafe</span>
+      </div>
+    </div>
+    <div class="acard">
+      <div class="ahd"><span>Where to Buy: K-Means Clustering</span></div>
+      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 11l8-4M8 13l8 4"/></svg>Where to buy: K-means Clustering</h3>
+      <span class="atag">k = 3 Tiers (Elbow &amp; Silhouette Methods)</span>
+      <p>Each shop's price per item is divided by the Penang median for that item, then shops are grouped into 3 tiers:</p>
+      <div class="tiers">
+        <span class="tier b"><i></i>Budget</span>
+        <span class="tier m"><i></i>Mid-range</span>
+        <span class="tier p"><i></i>Premium</span>
+      </div>
+      <div class="anote"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Shops with fewer than 6 of 9 basket items are unranked.</span></div>
+    </div>
+    <div class="acard">
+      <div class="ahd"><span>When Prices Rise: Regression Model</span></div>
+      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>When prices rise: Regression</h3>
+      <p>Linear regression on log(price) incorporating item, time trend, shop type, district, and festival windows.</p>
+      <div class="mape">
+        <div>
+          <div class="mlab">Shop's Own Last Price<small>(MAPE: 6.9%)</small></div>
+          <div class="mbar"><div class="mtrack"><div class="mfill best" style="width:62%"></div></div><span class="mval">6.9%</span></div>
+        </div>
+        <div>
+          <div class="mlab">Regression Model<small>(MAPE: 9.4%)</small></div>
+          <div class="mbar"><div class="mtrack"><div class="mfill" style="width:85%"></div></div><span class="mval">9.4%</span></div>
+        </div>
+      </div>
+      <div class="anote"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>Used for explanation, not forecasting (last price beats model on 2026 data).</span></div>
+    </div>
+    <div class="acard">
+      <div class="ahd"><span>Geospatial &amp; Mapping</span></div>
+      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Map &amp; Geocoding</h3>
+      <span class="atag">geoBoundaries (CC BY 4.0)</span>
+      <p>Shop locations derived via geocoding PriceCatcher addresses with OpenStreetMap Nominatim, with hand-checked fixes for specific stores. Missing exact coordinates are placed near district centers and flagged as approximate.</p>
+    </div>
+    <div class="acard warn">
+      <div class="ahd"><span>Data Limitations &amp; Notes</span></div>
+      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Limitations</h3>
+      <ul>
+        <li>Surveyed shelf prices at retail shops, not wholesale.</li>
+        <li>Irregular pricing frequency (not priced daily).</li>
+        <li>Staggered item start dates: Fresh milk (2024), Milo (July 2025).</li>
+        <li>Festival effects represent associations, not direct causation.</li>
+      </ul>
+    </div>
+    <div class="acard">
+      <div class="ahd"><span>Team &amp; Project</span></div>
+      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Team — CPC351 Group 24</h3>
+      <p style="color:var(--mute);margin-top:-6px">Universiti Sains Malaysia</p>
+      <div class="team-grid">
+        <div class="tmem lead"><span class="av">FK</span><div><b>Fatra Al Khawarizmi</b><small>Lead</small></div></div>
+        <div class="tmem"><span class="av">GM</span><div><b>Guillofrand Mouassami</b></div></div>
+        <div class="tmem"><span class="av">MS</span><div><b>Mahmood-Ul-Hasan Shah</b></div></div>
+        <div class="tmem"><span class="av">JH</span><div><b>Jihan Aqilah Hartono</b></div></div>
+      </div>
+    </div>
+  </div>
+</div>
 </main>
 
 <div id="help" onclick="if(event.target===this)help(false)"><div class="card">
@@ -466,16 +577,19 @@ function render() {
   const dd = [...D.cci_district].sort((a,b) => a.cost - b.cost), avg = dd.reduce((a, x) => a + x.cost, 0) / dd.length;
   document.getElementById('k-ins').innerHTML = `<b>${dd[0].district}</b> has the cheapest basket (${rm(dd[0].cost)}), ${((1 - dd[0].cost / avg) * 100).toFixed(1)}% below the Penang district average. Hypermarkets beat kedai runcit by ${rm(D.cci_type.reduce((a,x)=>Math.max(a,x.cost),0) - D.cci_type.reduce((a,x)=>Math.min(a,x.cost),1e9))} per basket.`;
   const nf = ['tier','type','district'].filter(k => document.querySelectorAll(`#f-${k} input`).length !== document.querySelectorAll(`#f-${k} input:checked`).length).length;
-  const fc = document.getElementById('f-cnt'); fc.textContent = nf; fc.style.display = nf ? '' : 'none';
+  const fc = document.getElementById('f-cnt'); fc.textContent = nf ? `${nf} active` : ''; fc.style.display = nf ? '' : 'none';
 
   const ranked = feats.filter(f => (f.properties.price != null || priceAt(f) != null) && (!ME || km(f) <= PL.maxKm))
     .map(f => ({ f, p: f.properties.price ?? priceAt(f) })).sort((a,b) => a.p - b.p).slice(0, 10);
   const dist = f => ME ? `<br><span class="note">${kmTxt(km(f))}</span>` : '';
   const dlt = (v, ref) => { const x = v - ref; return `<small class="${x < 0 ? 'd' : 'u'}">${x < 0 ? '−' : '+'}RM ${Math.abs(x).toFixed(2)}</small>`; };
   if (RM_MODE === 'item') {
+    const showAll = window._rankAll === true;
+    const shown = showAll ? ranked : ranked.slice(0, 5);
     document.getElementById('rank-title').textContent = `Cheapest ${S.item}, ${mlabel(m)}${ME ? ` · within ${PL.maxKm} km` : ''} · vs median ${med ? rm(med) : 'n/a'}`;
-    document.getElementById('rank').innerHTML = ranked.length ? ranked.map((x,i) =>
-      `<li data-c="${x.f.properties.code}"><span class="i">${i+1}</span><span>${x.f.properties.name}${dist(x.f)}</span><span class="p">${rm(x.p)}${med ? dlt(x.p, med) : ''}</span></li>`).join('')
+    document.getElementById('rank').innerHTML = ranked.length ? shown.map((x,i) =>
+      `<li data-c="${x.f.properties.code}"><span class="i">${i+1}</span><span>${x.f.properties.name}<br><span class="note">${x.f.properties.type || ''}${ME ? ' · ' + kmTxt(km(x.f)) : ''}</span></span><span class="p">${rm(x.p)}${med ? dlt(x.p, med) : ''}</span></li>`).join('')
+      + (ranked.length > 5 ? `<li style="border:0;padding:8px 0 2px;cursor:pointer;color:var(--accent-hi);font-weight:600;font-size:12px" onclick="event.stopPropagation();window._rankAll=!window._rankAll;render()">${showAll ? 'Show top 5 ←' : `View all ${ranked.length} shops →`}</li>` : '')
       : '<li class="note">No shop priced this item in this month.</li>';
   } else {
     const BK = D.items.filter(it => it !== 'Milo 900g'), ref = BK.reduce((a, it) => a + medianNow(it), 0);

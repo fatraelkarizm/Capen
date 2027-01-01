@@ -1,0 +1,47 @@
+name: Deploy map to GitHub Pages
+
+# Rebuilds the map data from the analysis outputs and publishes gis/ on every push to main
+on:
+  push:
+    branches: [main]
+    paths: ["gis/**", "data/penang_cafe_prices.csv", "outputs/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy
+      - name: Build map data
+        run: python gis/build_data.py
+      - name: Check the map files
+        run: |
+          python -c "import json; [json.load(open(f'gis/data/{f}', encoding='utf-8')) for f in ('shops.geojson','summary.json','districts.geojson')]"
+          test -s gis/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: gis
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

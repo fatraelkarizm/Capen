@@ -710,6 +710,8 @@ function showShop(code) {
   const approx = ['postcode','district','area'].includes(p.precision);
   const curItem = p.prices[S.item] && last(S.item);
   const medItem = D.median[S.item]?.[S.t];
+  const itemVals = G.features.map(f => f.properties.prices[S.item]?.[S.t]).filter(v => v != null);
+  const meanItem = itemVals.length ? itemVals.reduce((a,b) => a+b, 0) / itemVals.length : null;
   const itemPct = (curItem && medItem) ? ((curItem[0] - medItem) / medItem) * 100 : null;
   let avail = 0, bTot = 0;
   D.items.forEach(it => { const l = p.prices[it] && last(it); if (l) { avail++; if (it !== 'Milo 900g') bTot += l[0]; } });
@@ -721,16 +723,16 @@ function showShop(code) {
     <p style="margin:0"><span class="tag" style="background:${TIER_COL[p.tier]}">${p.tier}</span>
       ${p.index ? `<span class="note" style="margin-left:6px">index ${p.index.toFixed(3)} (${p.index < 1 ? '' : '+'}${((p.index-1)*100).toFixed(1)}% vs median)</span>` : ''}</p>
     <div class="skpis">
-      <div class="skpi"><small>${S.item}</small><b>${curItem ? rm(curItem[0]) : '–'}</b>${itemPct != null ? `<span class="${itemPct <= 0 ? 'd' : 'u'}">${itemPct <= 0 ? '↓ ' : '↑ '}${Math.abs(itemPct).toFixed(1)}% vs median</span>` : '<span class="m">No recent price</span>'}</div>
+      <div class="skpi"><small>${S.item}</small><b>${curItem ? rm(curItem[0]) : '–'}</b>${itemPct != null ? `<span class="${itemPct <= 0 ? 'd' : 'u'}">${itemPct <= 0 ? '↓ ' : '↑ '}${Math.abs(itemPct).toFixed(1)}% vs median</span>` : '<span class="m">No recent price</span>'}${medItem != null ? `<div class="note" style="margin-top:2px;font-size:10.5px">Med ${rm(medItem)}${meanItem != null ? ` · Mean ${rm(meanItem)}` : ''}</div>` : ''}</div>
       <div class="skpi"><small>Basket est.</small><b>${bTot ? rm(bTot) : '–'}</b><span class="m">${avail}/${D.items.length} items tracked</span></div>
     </div>
     <h2 style="margin:12px 0 4px">${S.item} over time</h2>
     <p class="note" style="margin:0 0 6px">Solid line = this shop's price · Dashed = Penang median across months</p>${chart(p.prices[S.item] || D.months.map(()=>null), D.median[S.item])}
     <h2 style="margin:14px 0 6px">Last known prices · up to ${mlabel(D.months[S.t])}</h2>
-    <table>${D.items.map(it => { const l = p.prices[it] && last(it); const m = D.median[it]?.[S.t]; const diff = (l && m) ? l[0] - m : null;
+    <table><tr><th style="text-align:left;font-size:10px;color:var(--mute);font-weight:700;padding-bottom:4px">ITEM</th><th style="text-align:right;font-size:10px;color:var(--mute);font-weight:700;padding-bottom:4px">SHOP</th><th style="text-align:right;font-size:10px;color:var(--mute);font-weight:700;padding-bottom:4px">MED</th><th style="text-align:right;font-size:10px;color:var(--mute);font-weight:700;padding-bottom:4px">DIFF</th></tr>${D.items.map(it => { const l = p.prices[it] && last(it); const m = D.median[it]?.[S.t]; const diff = (l && m) ? l[0] - m : null;
       const ico = {'Eggs':'🥚','Fresh milk':'🥛','Margarine':'🧈','Milo':'🍫','Nescafe':'☕','Sugar':'🧂','Sweetened creamer':'🥫','Tea bags':'🍵','Wheat flour':'🌾'};
       const icon = Object.entries(ico).find(([k]) => it.startsWith(k))?.[1] || '•';
-      return `<tr><td><span style="margin-right:6px">${icon}</span>${it}</td><td class="r">${l ? rm(l[0]) : '–'}</td><td class="r">${diff != null ? `<span class="sdlt ${diff <= 0 ? 'd' : 'u'}">${diff <= 0 ? '−' : '+'}RM ${Math.abs(diff).toFixed(2)}</span>` : '<span class="note">–</span>'}</td></tr>`; }).join('')}</table>
+      return `<tr><td><span style="margin-right:5px">${icon}</span>${it}</td><td class="r">${l ? rm(l[0]) : '–'}</td><td class="r note">${m != null ? rm(m) : '–'}</td><td class="r">${diff != null ? `<span class="sdlt ${diff <= 0 ? 'd' : 'u'}">${diff <= 0 ? '−' : '+'}RM ${Math.abs(diff).toFixed(2)}</span>` : '<span class="note">–</span>'}</td></tr>`; }).join('')}</table>
     <button class="btn primary cmpbtn ${CMP === code ? 'on' : ''}" style="border-style:solid" onclick="toggleCompare(${code})">${CMP === code ? 'Picked: click another shop to compare' : CMP ? '+ Compare with picked shop' : '+ Compare'}</button>`;
   if (CMP && CMP !== code) compareCard(CMP, code);
   map.getSource('shops') && map.setFilter('sel', ['==', ['get','code'], code]);

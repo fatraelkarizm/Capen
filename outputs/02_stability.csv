@@ -1,0 +1,9 @@
+check,value
+"Seeds, nstart = 1: mean ARI",0.953
+"Seeds, nstart = 1: runs identical to final",64
+"Seeds, nstart = 50: mean ARI",1
+"Seeds, nstart = 50: runs identical to final",100
+Bootstrap (200): mean ARI,0.881
+Bootstrap (200): 5th percentile ARI,0.732
+Shops keeping their tier in >= 90% of bootstraps (%),90.5
+"Average silhouette, k = 3",0.35

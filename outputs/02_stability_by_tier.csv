@@ -1,0 +1,4 @@
+tier,shops,mean_stability,share_above_90pct,mean_silhouette,negative
+Budget,32,0.938,0.875,0.461,0
+Mid-range,51,0.962,0.882,0.305,1
+Premium,22,0.993,1,0.291,0

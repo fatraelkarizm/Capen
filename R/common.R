@@ -1,7 +1,8 @@
 # Capen - shared settings and helpers
 # Sourced by every script. Run all scripts from the project root folder.
 
-pkgs <- c("data.table", "ggplot2", "arrow", "cluster", "scales")
+# sandwich + lmtest: clustered standard errors; car: variance inflation factors
+pkgs <- c("data.table", "ggplot2", "arrow", "cluster", "scales", "sandwich", "lmtest", "car")
 for (p in pkgs) {
   if (!requireNamespace(p, quietly = TRUE)) install.packages(p, repos = "https://cloud.r-project.org")
 }

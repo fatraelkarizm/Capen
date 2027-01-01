@@ -1,4 +1,4 @@
-festival,pct_effect,p
-Chinese New Year,-0.23,0.0608
-Hari Raya Aidilfitri,-0.46,3.05e-05
-Deepavali,2.59,6.13e-130
+festival,pct_effect,ci_low_pct,ci_high_pct,p_ols,p_cluster
+Chinese New Year,-0.23,-0.46,0.01,0.0608,0.0593
+Deepavali,2.59,2.18,2.99,6.13e-130,8.13e-37
+Hari Raya Aidilfitri,-0.46,-0.82,-0.11,3.05e-05,0.00989

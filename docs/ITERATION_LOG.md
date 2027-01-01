@@ -1,0 +1,103 @@
+# Capen iteration log
+
+Each entry: what was weak or missing, what we did, and what changed. Newest last.
+This log feeds the report's Discussion ("reflection on analytical decisions") and the
+AI critical-evaluation section.
+
+---
+
+## Iteration 1 · 2027-01-01 · Reproducibility check
+
+**Gap.** We had never checked that the code reproduces the numbers in `outputs/` from scratch.
+
+**Action.** Ran `Rscript run_all.R` (R 4.6.1) on a clean state.
+
+**Result.** Runs without error; every file in `outputs/` and `figures/` came out byte-identical,
+so the results are reproducible (K-means uses `set.seed(24)` in `R/common.R`).
+
+---
+
+## Iteration 2 · 2027-01-01 · Problem 2: p-values were too optimistic
+
+**Gap.** `lm()` assumes independent rows with equal error variance. Neither holds: each shop is
+priced on hundreds of days (164 shops, ~98,000 training rows), and error spread differs by item.
+So the reported p-values (for example 6e-130 for Deepavali) overstated the evidence.
+
+**Action.** In `03_problem2_regression_when_prices_rise.R`:
+- Breusch-Pagan test for heteroskedasticity (`lmtest::bptest`).
+- Generalised VIF on the main effects (`car::vif`).
+- Standard errors clustered by shop, HC1 (`sandwich::vcovCL`), with 95% confidence intervals.
+  New outputs: `03_robust_se.csv`, `03_diagnostics.csv`, `03_vif.csv`.
+
+**Result.**
+- Breusch-Pagan = 9,829.5, p < 0.001: heteroskedasticity confirmed, so ordinary SEs are invalid.
+- Largest adjusted GVIF = 1.06: no multicollinearity problem.
+- Clustering inflates SEs 4.3x (median); about 10x for shop-level variables (shop type,
+  district), which only vary between shops.
+- **Still significant:** Deepavali +2.59% (95% CI 2.18 to 2.99, p = 8e-37); Hari Raya -0.46%
+  (p = 0.010); hypermarket -5.6% and supermarket -3.8% vs pasar mini; trends for Nescafe
+  (+6.5%/yr), Milo (+5.9%, wide CI 1.0 to 11.1), fresh milk (+3.7%), wheat flour (-4.6%), eggs (-1.9%).
+- **No longer significant:** kedai runcit vs pasar mini (+2.2%, p = 0.083), pasar basah
+  (p = 0.85), Barat Daya district (p = 0.13), sugar trend (p = 0.22), tea bags trend (p = 0.72).
+  Chinese New Year stays not significant (p = 0.059).
+- Point estimates are unchanged; only their uncertainty changed. Claims about kedai runcit now
+  rest on the descriptive Café Cost Index (RM 88.15 vs RM 73.58), not on a regression p-value.
+
+---
+
+## Iteration 3 · 2027-01-01 · Problem 1: are the three tiers stable?
+
+**Gap.** We chose k = 3 from the elbow and silhouette, but never tested whether the tiers depend
+on the random start or on which shops are in the data. The silhouette (0.35) is only moderate,
+and the old "sensitivity" step only counted shops at each item threshold without re-clustering.
+
+**Action.** In `02_problem1_kmeans_where_to_buy.R`:
+- Adjusted Rand Index (ARI) written out in base R.
+- 100 random seeds with `nstart = 1` and with `nstart = 50`.
+- 200 bootstrap refits of the shops; every shop gets the tier of its nearest bootstrap centre.
+- Silhouette per tier.
+- Item-threshold sensitivity now re-clusters at 5, 6 and 7 items and compares tiers by ARI.
+  New outputs: `02_stability.csv`, `02_stability_by_tier.csv`, `figures/02_stability.png`;
+  `02_shop_tiers.csv` gains `tier_stability` and `silhouette` per shop.
+
+**Result.**
+- One random start is not enough: only 64 of 100 single-start runs match the final tiers
+  (mean ARI 0.953). With `nstart = 50`, all 100 seeds give identical tiers (ARI 1.000). This
+  justifies `nstart = 50`.
+- Bootstrap mean ARI 0.881 (5th percentile 0.732); 90.5% of shops keep their tier in at least
+  90% of refits. Premium is the most stable (99.3%), Budget the least (93.8%).
+- Silhouette: Budget 0.46 (well separated), Mid-range 0.31 and Premium 0.29 (overlapping). One
+  Mid-range shop has a negative silhouette. Honest reading: the tiers are a useful banding of
+  a continuous price scale, not sharply separated groups.
+- Item threshold: ARI 0.909 (5 items, 111 shops) and 0.959 (7 items, 88 shops) vs the final
+  6-item model. The result does not hinge on the threshold.
+
+---
+
+## Iteration 4 · 2027-01-01 · Bug: PCA chart coloured the wrong shops
+
+**Gap (found while writing iteration 3).** `merge(wide, ord, by = "cluster")` re-sorted `wide` by
+cluster, but the matrix `m` kept the original shop order. `figures/02_clusters_pca.png` plotted
+`m`'s coordinates with `wide`'s tiers, so many points had the wrong colour.
+
+**Action.** Replaced the `merge()` with an update join
+(`wide[ord, tier := i.tier, on = "cluster"]`), which keeps the row order.
+
+**Result.** Tier of every shop is identical before and after (checked by diffing
+`02_shop_tiers.csv`); only the PCA figure changed, and it now shows the tiers correctly.
+Lesson: after a data.table `merge()`, do not assume row order is kept.
+
+---
+
+## Iteration 5 · 2027-01-01 · Map: shop locations
+
+**Gap.** PriceCatcher has addresses but no coordinates. The first geocoder searched by address
+first, so "Jalan Sungai Dua" landed mid-street and Lotus's Sungai Dua was about 900 m off.
+Tesco stores still carry their pre-2021 name.
+
+**Action.** Geocoder now searches the shop name first (Tesco searched as Lotus's) and only accepts
+a shop/amenity hit; hand-checked coordinates in `gis/data/location_fixes.csv` override it (the
+seven Lotus's stores, from OpenStreetMap).
+
+**Result.** Shops placed by name rose from 25 to 56 (+7 checked); 46 shops still fall back to
+the district centre and are flagged "location approximate" on the map.

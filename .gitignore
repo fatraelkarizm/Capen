@@ -12,3 +12,9 @@ docs/CPC351_Project_Brief.pdf
 
 # geocoding log (re-created by gis/geocode.py)
 gis/data/geocode.log
+
+# temporary PDF parts made by report/build_pdf.py
+report/_*.pdf
+# cover and built report contain names and matric numbers: keep local, do not publish
+report/cover.html
+report/*.pdf

@@ -1,10 +1,10 @@
-item,pct_per_year,p
-Nescafe 200g,6.49,1.29e-174
-Milo 900g,5.9,0.0193
-Fresh milk 946ml,3.74,9.16e-22
-Sugar 1kg,-0.13,0.0887
-Tea bags x100,-0.24,0.284
-Sweetened creamer 500g,-0.79,1.04e-17
-Margarine 480g,-1.15,1.53e-37
-Eggs grade B x30,-1.94,1.11253692925598e-308
-Wheat flour 1kg,-4.62,0
+item,pct_per_year,ci_low_pct,ci_high_pct,p_ols,p_cluster
+Nescafe 200g,6.49,5.49,7.49,1.29e-174,3.51e-39
+Milo 900g,5.9,0.97,11.07,0.0193,0.0184
+Fresh milk 946ml,3.74,2.85,4.65,9.16e-22,9.62e-17
+Sugar 1kg,-0.13,-0.32,0.07,0.0887,0.215
+Tea bags x100,-0.24,-1.49,1.04,0.284,0.715
+Sweetened creamer 500g,-0.79,-1.4,-0.17,1.04e-17,0.012
+Margarine 480g,-1.15,-1.91,-0.38,1.53e-37,0.00336
+Eggs grade B x30,-1.94,-2.62,-1.25,1.11253692925598e-308,3.72e-08
+Wheat flour 1kg,-4.62,-5.24,-4,0,1.23e-46

@@ -41,6 +41,40 @@ form <- log(price) ~ short + short:years + festival + premise_type + district
 model <- lm(form, data = train)
 s <- summary(model); print(s)
 
+# ---- Are the ordinary standard errors trustworthy? ----
+# lm() assumes every row is independent with the same error variance. Neither
+# holds here: one shop is priced on hundreds of days, so its rows share the
+# shop's own pricing habits, and the spread of errors differs between items.
+# Then the usual standard errors are too small and the p-values too optimistic.
+# 1. Breusch-Pagan test: does the error variance depend on the predictors?
+bp <- lmtest::bptest(model)
+# 2. Multicollinearity: generalised VIF on the main effects (the item x year
+#    interaction is left out, because an interaction is collinear with its own
+#    main effects by construction). GVIF^(1/(2*Df)) above ~2.2 (VIF 5) is a warning.
+vif_tab <- car::vif(lm(log(price) ~ short + years + festival + premise_type + district, data = train))
+vif_tab <- data.table(term = rownames(vif_tab), gvif = round(vif_tab[, 1], 3), df = vif_tab[, 2],
+                      gvif_adj = round(vif_tab[, 3], 3))
+print(vif_tab)
+# 3. Standard errors clustered by shop (HC1): valid when rows of one shop are
+#    correlated and variances differ. Estimates stay the same, only the
+#    uncertainty changes.
+ct <- lmtest::coeftest(model, vcov. = sandwich::vcovCL(model, cluster = ~premise_code, type = "HC1"))
+robust <- data.table(term = rownames(ct), est = ct[, 1], se_cluster = ct[, 2], p_cluster = signif(ct[, 4], 3))
+robust <- merge(data.table(term = rownames(coef(s)), se_ols = coef(s)[, 2], p_ols = signif(coef(s)[, 4], 3)), robust, by = "term")
+robust[, `:=`(pct_effect = round(100 * (exp(est) - 1), 2), se_ratio = round(se_cluster / se_ols, 1),
+              ci_low_pct = round(100 * (exp(est - 1.96 * se_cluster) - 1), 2),
+              ci_high_pct = round(100 * (exp(est + 1.96 * se_cluster) - 1), 2))]
+key_terms <- robust[grepl("^festival|:years$|^premise_type|^district", term),
+  .(term, pct_effect, ci_low_pct, ci_high_pct, p_ols, p_cluster, se_ratio)]
+cat("\nOrdinary vs shop-clustered standard errors (key terms):\n"); print(key_terms)
+fwrite(key_terms, file.path(out_dir, "03_robust_se.csv"))
+diag <- data.table(check = c("Breusch-Pagan statistic", "Breusch-Pagan p-value", "Largest adjusted GVIF",
+                             "Median SE inflation from clustering (x)", "Shops (clusters)"),
+                   value = c(round(bp$statistic, 1), signif(bp$p.value, 3), max(vif_tab$gvif_adj),
+                             median(key_terms$se_ratio), uniqueN(train$premise_code)))
+print(diag); fwrite(diag, file.path(out_dir, "03_diagnostics.csv"))
+fwrite(vif_tab, file.path(out_dir, "03_vif.csv"))
+
 # ---- Evaluation ----
 rmse <- function(a, p) sqrt(mean((a - p)^2))
 mape <- function(a, p) 100 * mean(abs(a - p) / a)
@@ -85,9 +119,9 @@ setnames(co, c("term", "est", "se", "t", "p"))
 co[, `:=`(pct_effect = round(100 * (exp(est) - 1), 2), p = signif(p, 3))]
 fwrite(co, file.path(out_dir, "03_coefficients.csv"))
 
-fest <- co[grepl("^festival", term), .(festival = sub("festival", "", term), pct_effect, p)]
+fest <- key_terms[grepl("^festival", term), .(festival = sub("festival", "", term), pct_effect, ci_low_pct, ci_high_pct, p_ols, p_cluster)]
 cat("\nFestival run-up effect (", festive_days_before, " days before), % vs normal days:\n", sep = ""); print(fest)
-trend <- co[grepl(":years$", term), .(item = sub("short(.*):years", "\\1", term), pct_per_year = pct_effect, p)][order(-pct_per_year)]
+trend <- key_terms[grepl(":years$", term), .(item = sub("short(.*):years", "\\1", term), pct_per_year = pct_effect, ci_low_pct, ci_high_pct, p_ols, p_cluster)][order(-pct_per_year)]
 cat("\nPrice trend per item, % per year:\n"); print(trend)
 shopt <- co[grepl("^premise_type", term), .(shop_type = sub("premise_type", "", term), pct_vs_pasar_mini = pct_effect, p)]
 cat("\nShop type effect, % vs Pasar Mini:\n"); print(shopt)

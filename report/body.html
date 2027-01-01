@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CPC351 Group 24 Project - Report</title>
+<style>
+  @page { size: A4; margin: 2.54cm; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: Calibri, sans-serif; font-size: 12pt; line-height: 1.3; color: #000; text-align: justify; }
+  h1 { font-family: Cambria, serif; font-size: 14pt; font-weight: bold; margin: 16pt 0 6pt; text-align: left; break-after: avoid; }
+  h1:first-child { margin-top: 0; }
+  h2 { font-family: Cambria, serif; font-size: 12pt; font-weight: bold; margin: 10pt 0 4pt; text-align: left; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 0.65cm; }
+  li { margin-bottom: 2pt; }
+  figure { margin: 6pt 0 8pt; text-align: center; break-inside: avoid; }
+  figure img { width: 100%; display: block; margin: 0 auto; }
+  figure.half img { width: 75%; }
+  figcaption { font-size: 12pt; margin-top: 3pt; text-align: center; }
+  .cap { font-weight: bold; }
+  table { border-collapse: collapse; width: 100%; margin: 3pt 0 8pt; font-size: 12pt; break-inside: avoid; text-align: left; line-height: 1.2; }
+  .out-label { font-size: 12pt; margin: 2pt 0 1pt; font-style: italic; }
+  caption { caption-side: top; text-align: left; font-size: 12pt; margin-bottom: 3pt; }
+  th, td { border: 1px solid #555; padding: 3pt 5pt; vertical-align: top; }
+  th { background: #e7e9ec; font-weight: bold; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  pre { font-family: Consolas, monospace; font-size: 9.5pt; line-height: 1.2; background: #f6f7f8; border: 1px solid #cfd3d7; border-left: 3px solid #5b6b7b; padding: 5pt 7pt; margin: 3pt 0 8pt; white-space: pre-wrap; break-inside: avoid; text-align: left; }
+  code { font-family: Consolas, monospace; font-size: 11pt; }
+  .pb { break-before: page; }
+  .todo { background: #fff3cd; border: 1px dashed #c99a00; padding: 6pt; }
+</style>
+</head>
+<body>
+
+<h1>1. Introduction</h1>
+<p>Cafés and <i>kopitiam</i> in Penang buy the same handful of ingredients every week: sugar, flour, eggs, creamer, margarine, milk and hot-drink powders. Their margins are thin, so what they pay for these ingredients, and where they buy them, matters. This project, <b>Capen</b> (Café cost analytics for Penang), uses four years of official daily shelf prices to answer two different questions a café owner faces:</p>
+<ol>
+  <li><b>Problem 1: Where to buy.</b> Which Penang shops are consistently cheap or expensive for café ingredients? We group shops into price tiers with <b>K-means clustering</b>.</li>
+  <li><b>Problem 2: When prices rise.</b> How do ingredient prices change over time, and do they rise before festivals? We model prices with <b>linear regression</b> on log(price).</li>
+</ol>
+<p>Both problems use one dataset, PriceCatcher (KPDN), restricted to Penang shops and nine café ingredients from January 2023 to December 2026. The two problems need different techniques: Problem 1 has no target variable and asks for groups of similar shops (unsupervised), while Problem 2 explains a numeric outcome, price, from time, festival, shop type and district (supervised). All analysis is in R; the scripts, data and instructions are listed in Appendix A.</p>
+
+<h2>1.1 Dataset common to both problems</h2>
+<p><b>PriceCatcher</b> is published by the Ministry of Domestic Trade and Cost of Living (KPDN) on the national open data portal, data.gov.my, under a CC BY 4.0 licence (<code>https://data.gov.my/data-catalogue/pricecatcher</code>). KPDN enforcement officers record the shelf price of essential goods at surveyed shops across Malaysia; each monthly file has one row per item, shop and day. Two lookup tables describe the shops (name, address, type, state, district) and the items (name, unit, category). It is credible (a government source, collected for price monitoring), verifiable (public URL, documented schema) and directly relevant: it records the prices that a small café pays when it buys at retail.</p>
+<p>Script <code>00_get_data.R</code> downloads the 48 monthly files (about 135 MB), keeps the 226 Penang shops in the lookup table and the nine basket items, and joins the lookups. The result, <code>data/penang_cafe_prices.csv</code>, has <b>125,327 observations and 10 variables</b> from <b>169 shops</b> in five districts.</p>
+
+<table>
+  <caption><span class="cap">Table 1:</span> Variables in the Penang café-ingredient dataset.</caption>
+  <tr><th style="width:17%">Variable</th><th style="width:13%">Type</th><th>Description</th><th style="width:22%">Used in</th></tr>
+  <tr><td><code>date</code></td><td>Date</td><td>Day the price was recorded (2023-01-01 to 2026-12-31).</td><td>P1 (last 6 months), P2 (trend, festival)</td></tr>
+  <tr><td><code>premise_code</code></td><td>Integer (ID)</td><td>Unique shop identifier.</td><td>P1 (unit of clustering), P2 (clusters for SEs)</td></tr>
+  <tr><td><code>premise</code></td><td>Text</td><td>Shop name, e.g. "99 SPEEDMART 2336 (PG) TAMAN GAMELAN INDAH".</td><td>Reporting only</td></tr>
+  <tr><td><code>premise_type</code></td><td>Categorical (5)</td><td>Hypermarket, Pasar Raya / Supermarket, Pasar Mini, Pasar Basah (wet market), Kedai Runcit (small grocery).</td><td>P1 (profiling), P2 (predictor)</td></tr>
+  <tr><td><code>district</code></td><td>Categorical (5)</td><td>Timur Laut, Barat Daya, Seberang Perai Utara, Tengah and Selatan.</td><td>P1 (profiling), P2 (predictor)</td></tr>
+  <tr><td><code>item_code</code></td><td>Integer (ID)</td><td>KPDN item identifier.</td><td>Filtering</td></tr>
+  <tr><td><code>short</code></td><td>Categorical (9)</td><td>Short item name we assigned, e.g. "Eggs grade B x30".</td><td>P1 (features), P2 (predictor)</td></tr>
+  <tr><td><code>item</code></td><td>Text</td><td>Full KPDN item name, e.g. "TEPUNG GANDUM NGP (BERBUNGKUS, CAP SAUH)".</td><td>Reporting only</td></tr>
+  <tr><td><code>unit</code></td><td>Text</td><td>Pack size, e.g. "1kg", "30 biji".</td><td>Checking comparability</td></tr>
+  <tr><td><code>price</code></td><td>Numeric (RM)</td><td>Shelf price on that day.</td><td>P1 (relative price), P2 (target, log scale)</td></tr>
+</table>
+
+<h2>1.2 Exploratory analysis and cleaning shared by both problems</h2>
+<p>Script <code>01_eda_cafe_cost_index.R</code> checks data quality, cleans, and describes the data. There are <b>no missing prices</b> and <b>no duplicate</b> shop-item-day rows. We flagged as <b>outliers</b> any price below half or above twice the item's overall median, and found 12 rows, all clear typing errors: RM 1,420.00 and RM 135.50 for 30 eggs, RM 0.28 for 1 kg of sugar, RM 88.50 for a litre of fresh milk. These were removed (0.01% of rows). The 0.5x to 2x rule was chosen because genuine shop-to-shop differences stay well inside it: after cleaning, every price lies between 0.51 and 1.41 times its item's median, and 98% lie between 0.73 and 1.25. The rule therefore removes only impossible values. The clean file has <b>125,316 rows</b>.</p>
+<div class="out-label">Sample R console output (data quality checks, <code>01_eda_cafe_cost_index.R</code>):</div>
+<pre>Rows: 125327 | Shops: 169 | Items: 9 | Dates: 2023-01-01 to 2026-12-31
+Missing prices: 0
+Duplicate shop-item-day rows: 0
+Outliers removed: 12
+          date                  premise            short   price
+ 5: 2026-04-17            PASARAYA GAMA Eggs grade B x30    1.99
+ 6: 2026-05-18  TESCO EXTRA SEBERANG JAYA        Sugar 1kg    0.28
+ 8: 2026-05-30  PASAR AWAM TASEK GELUGOR Eggs grade B x30  135.50
+11: 2026-11-02              CHOP HUP LEE Eggs grade B x30 1420.00
+12: 2026-12-28 SUGO FRESH SUPERMARKET BM Fresh milk 946ml   88.50
+... (7 more rows)</pre>
+
+<table>
+  <caption><span class="cap">Table 2:</span> Descriptive statistics per item after cleaning (RM).</caption>
+  <tr><th>Item</th><th class="n">Obs.</th><th class="n">Shops</th><th>First seen</th><th class="n">Min</th><th class="n">Median</th><th class="n">Mean</th><th class="n">Max</th><th class="n">SD</th></tr>
+  <tr><td>Eggs grade B x30</td><td class="n">52,577</td><td class="n">137</td><td>2023-01</td><td class="n">6.75</td><td class="n">12.80</td><td class="n">12.62</td><td class="n">18.00</td><td class="n">1.41</td></tr>
+  <tr><td>Sugar 1kg</td><td class="n">19,735</td><td class="n">167</td><td>2023-01</td><td class="n">2.50</td><td class="n">2.85</td><td class="n">2.85</td><td class="n">3.80</td><td class="n">0.01</td></tr>
+  <tr><td>Wheat flour 1kg</td><td class="n">18,167</td><td class="n">160</td><td>2023-01</td><td class="n">2.25</td><td class="n">3.49</td><td class="n">3.44</td><td class="n">4.70</td><td class="n">0.40</td></tr>
+  <tr><td>Margarine 480g</td><td class="n">13,690</td><td class="n">136</td><td>2023-01</td><td class="n">7.00</td><td class="n">12.00</td><td class="n">11.84</td><td class="n">14.99</td><td class="n">1.28</td></tr>
+  <tr><td>Sweetened creamer 500g</td><td class="n">12,903</td><td class="n">124</td><td>2023-01</td><td class="n">2.59</td><td class="n">4.40</td><td class="n">4.34</td><td class="n">5.80</td><td class="n">0.41</td></tr>
+  <tr><td>Tea bags x100</td><td class="n">2,387</td><td class="n">101</td><td>2023-01</td><td class="n">10.30</td><td class="n">16.20</td><td class="n">15.44</td><td class="n">19.90</td><td class="n">2.17</td></tr>
+  <tr><td>Nescafe 200g</td><td class="n">2,207</td><td class="n">116</td><td>2023-01</td><td class="n">12.50</td><td class="n">21.90</td><td class="n">21.93</td><td class="n">28.50</td><td class="n">2.48</td></tr>
+  <tr><td>Fresh milk 946ml</td><td class="n">1,926</td><td class="n">99</td><td>2024-01</td><td class="n">4.20</td><td class="n">8.30</td><td class="n">8.26</td><td class="n">9.75</td><td class="n">0.56</td></tr>
+  <tr><td>Milo 900g</td><td class="n">1,723</td><td class="n">122</td><td>2025-07</td><td class="n">10.20</td><td class="n">19.90</td><td class="n">19.83</td><td class="n">26.60</td><td class="n">1.58</td></tr>
+</table>
+
+<p>Three features of the data shape both analyses. First, items differ hugely in price level (median RM 2.85 for sugar vs RM 21.90 for Nescafe) and in coverage (eggs are recorded 30 times more often than Milo). Second, sugar barely varies (SD RM 0.01) because its retail price is controlled by the government. Third, coverage is uneven in time: fresh milk appears only from January 2024 and Milo from July 2025. To summarise the level of prices we built a <b>Café Cost Index</b>: the monthly cost of buying one of each of the eight items priced since January 2024, using the Penang median price of each item. It was RM 80.58 in January 2024 and RM 80.86 in December 2026 (+0.4%): the total barely moved while single items moved in opposite directions. Over the last six months, the same basket cost <b>RM 73.58 at hypermarkets</b> and <b>RM 88.15 at kedai runcit</b>, about 20% more (Figure 1). This descriptive gap between shop types is what motivates Problem 1.</p>
+
+<figure class="half"><img src="../figures/01_cci_by_shop_type.png" alt="Café Cost Index by shop type"><figcaption><span class="cap">Figure 1:</span> Café Cost Index by shop type, last six months of 2026.</figcaption></figure>
+
+<h1>2. Analytical Problem 1: Where Should a Café Buy Its Ingredients?</h1>
+
+<h2>2.1 Problem formulation</h2>
+<p><b>Background.</b> Prices of the same branded item differ between Penang shops: Table 2 shows Nescafe 200 g from RM 12.50 to RM 28.50. A café owner cannot visit 169 shops, and a single price comparison on one item says little, because a shop that is cheap for eggs may be dear for margarine.</p>
+<p><b>Problem.</b> There is no simple, evidence-based way to tell which shops are cheap <i>across the whole basket</i> of café ingredients.</p>
+<p><b>Analytical objective.</b> Group Penang shops into a small number of price tiers based on how their prices for each ingredient compare with the Penang median, and describe who is in each tier (shop type, district, chain).</p>
+<p><b>Significance.</b> Tiers turn 105 shops × 9 prices into one actionable label ("Budget", "Mid-range", "Premium"), so a café can pick a shop by tier and expect savings across its whole restock, not on one item.</p>
+<p><b>Expected outcome.</b> A validated set of tiers with their average price level, the list of shops in each tier, and a recommendation on which kinds of shops to buy from. Data analytics contributes by replacing anecdote ("the wet market is cheaper") with a comparison of thousands of recorded prices on a common scale.</p>
+
+<h2>2.2 Dataset for Problem 1</h2>
+<p>Problem 1 uses the clean PriceCatcher subset (Section 1.1). The unit of analysis is the <b>shop</b>; the relevant variables are <code>premise_code</code>, <code>short</code>, <code>price</code> and <code>date</code> to build features, and <code>premise_type</code> and <code>district</code> only to profile the clusters afterwards (they are not used to form them, so the tiers reflect prices alone). The data suit clustering because every shop has many repeated price observations per item, which gives a stable estimate of each shop's price level. Limitations: PriceCatcher is a survey of selected shops, not all shops in Penang; shelf prices exclude wholesale or bulk discounts; and not every shop stocks every item.</p>
+
+<h2>2.3 Exploratory analysis and preprocessing</h2>
+<p>Figure 2 shows the price spread of each item. The spreads differ in both level and width, which means that raw prices cannot be clustered directly: Nescafe and eggs would dominate the distances and sugar would contribute nothing. We therefore applied the following steps in <code>02_problem1_kmeans_where_to_buy.R</code>; each is justified below.</p>
+<figure><img src="../figures/01_price_distribution.png" alt="Price distribution per ingredient"><figcaption><span class="cap">Figure 2:</span> Distribution of shelf prices per ingredient, Penang 2023–2026.</figcaption></figure>
+<table>
+  <caption><span class="cap">Table 3:</span> Preprocessing steps for Problem 1.</caption>
+  <tr><th style="width:26%">Step</th><th>What and why</th></tr>
+  <tr><td>1. Time window</td><td>Only the last 182 days (July–December 2026). The question is where to buy <i>now</i>; older prices reflect past conditions, and Milo only exists from July 2025.</td></tr>
+  <tr><td>2. One price per shop and item</td><td>Median over the window. The median is robust to a single odd day and removes the effect of how often a shop was surveyed.</td></tr>
+  <tr><td>3. Relative price</td><td>Shop price ÷ Penang median for that item. 1.10 means 10% dearer than the typical shop. This puts every item on the same unit-free scale, so RM 22 Nescafe does not outweigh RM 3 flour.</td></tr>
+  <tr><td>4. Coverage filter</td><td>Keep shops with at least 6 of the 9 items (105 of the shops priced in the window). A shop seen on one or two items cannot be tiered reliably. Sensitivity to this threshold is tested in Section 2.6.</td></tr>
+  <tr><td>5. Missing items</td><td>A missing item is filled with the shop's own mean relative price. A shop cheap on the items we see is likely cheap on the others; filling with 1.0 (the Penang median) would pull every incomplete shop to the middle.</td></tr>
+  <tr><td>6. No standardisation</td><td>All features already share one unit (a ratio to the median). Standardising to unit variance would inflate sugar, whose price barely moves, and let its tiny differences drive the clusters.</td></tr>
+</table>
+
+<h2>2.4 Analytical method: K-means clustering</h2>
+<p><b>What it is and how it works.</b> K-means partitions <i>n</i> observations into <i>k</i> groups so that the total within-cluster sum of squared distances to the cluster centre (SSE) is as small as possible. It starts from <i>k</i> initial centres, then repeats two steps until nothing changes: (1) assign each shop to its nearest centre by Euclidean distance; (2) move each centre to the mean of the shops assigned to it. Each step can only lower the SSE, so the algorithm converges, but only to a local minimum that depends on the starting centres.</p>
+<p><b>Why K-means.</b> The problem has no label to predict, so a supervised method does not apply; we want groups of shops with similar price profiles, which is exactly what clustering does. K-means suits the data: the nine features are continuous, on the same scale, and we want a fixed, small number of interpretable groups whose centres are themselves meaningful (the centre is "the typical price profile of a Budget shop"). Apriori was not suitable (no transactions or item sets), and classification needs known tiers that do not exist.</p>
+<p><b>Assumptions and requirements.</b> Numeric features on comparable scales (met by step 3); clusters roughly spherical and of similar spread, since K-means uses Euclidean distance to a mean; no missing values (met by step 5); and the analyst must choose <i>k</i>.</p>
+<p><b>Parameters.</b> <code>k = 3</code>, chosen with the elbow and silhouette methods (Section 2.6) and because three tiers are easy to act on. <code>nstart = 50</code>: K-means is run from 50 random starts and the best (lowest SSE) solution is kept, to avoid a poor local minimum; Section 2.6 shows this is necessary. <code>iter.max = 100</code> allows convergence. <code>set.seed(24)</code> makes the result reproducible.</p>
+
+<h2>2.5 Implementation in R</h2>
+<p>The script uses <code>data.table</code> for data handling, base R <code>kmeans()</code> and <code>prcomp()</code>, <code>cluster::silhouette()</code> for validation, and <code>ggplot2</code> for charts. The key steps are:</p>
+<pre># relative price: shop price / Penang median for that item (step 3)
+shop_item[, rel := price / median(price), by = short]
+
+# one row per shop, one column per item; keep shops with &gt;= 6 items (step 4)
+wide &lt;- dcast(shop_item, premise_code ~ short, value.var = "rel")
+wide &lt;- wide[n_items &gt;= min_items]
+
+# fill a missing item with the shop's own average relative price (step 5)
+m &lt;- as.matrix(wide[, ..feat_cols]); shop_avg &lt;- rowMeans(m, na.rm = TRUE)
+for (j in seq_len(ncol(m))) m[is.na(m[, j]), j] &lt;- shop_avg[is.na(m[, j])]
+
+# final model: 3 clusters, best of 50 random starts
+km &lt;- kmeans(m, centers = 3, nstart = 50, iter.max = 100)</pre>
+<p><code>dcast()</code> reshapes the long table (one row per shop and item) into the shop × item matrix that K-means needs. Clusters are then named by their mean relative price, so that "Budget" is always the cheapest cluster whatever number K-means happens to give it:</p>
+<pre>wide[, price_index := round(rowMeans(m), 3)]       # shop's average relative price
+ord &lt;- wide[, .(idx = mean(price_index)), by = cluster][order(idx)]
+ord[, tier := c("Budget", "Mid-range", "Premium")]
+wide[ord, tier := i.tier, on = "cluster"]          # update join keeps row order</pre>
+<div class="out-label">Sample R console output (cluster sizes and price level):</div>
+<pre>        tier shops avg_price_index
+1:    Budget    32           0.915
+2: Mid-range    51           0.998
+3:   Premium    22           1.085
+Between-cluster SS / total SS: 58.8%</pre>
+<p>The last line is an update join rather than <code>merge()</code>: <code>merge()</code> re-sorts the rows by cluster, which would break the link between <code>wide</code> and the rows of matrix <code>m</code> (see Section 5.2).</p>
+
+<h2>2.6 Evaluation</h2>
+<p><b>Choosing k.</b> We computed the total within-cluster SSE and the average silhouette width for k = 1 to 8 (Table 4, Figure 3). The SSE measures compactness and always falls as k grows, so we look for the "elbow" where extra clusters stop paying off. The silhouette of a shop is (b − a) / max(a, b), where a is its mean distance to shops in its own cluster and b to shops in the nearest other cluster; it ranges from −1 (wrong cluster) to 1 (well separated). The SSE drops by 39% from k = 1 to 2 and by another 32% from 2 to 3, then only by 12% from 3 to 4: the elbow is at k = 3. The silhouette is almost equal for k = 2 (0.351) and k = 3 (0.350) and falls after that. We chose k = 3 because it keeps the same separation as k = 2 while splitting the large middle group into a usable Mid-range tier.</p>
+<table>
+  <caption><span class="cap">Table 4:</span> SSE and average silhouette width by number of clusters.</caption>
+  <tr><th>k</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">5</th><th class="n">6</th><th class="n">7</th><th class="n">8</th></tr>
+  <tr><td>SSE</td><td class="n">8.37</td><td class="n">5.08</td><td class="n"><b>3.45</b></td><td class="n">3.04</td><td class="n">2.72</td><td class="n">2.43</td><td class="n">2.22</td><td class="n">2.07</td></tr>
+  <tr><td>Silhouette</td><td class="n">–</td><td class="n">0.351</td><td class="n"><b>0.350</b></td><td class="n">0.295</td><td class="n">0.297</td><td class="n">0.265</td><td class="n">0.272</td><td class="n">0.267</td></tr>
+</table>
+<figure><img src="../figures/02_elbow.png" alt="Elbow plot" style="width:49%;display:inline-block"><img src="../figures/02_silhouette.png" alt="Silhouette plot" style="width:49%;display:inline-block"><figcaption><span class="cap">Figure 3:</span> Elbow (left) and average silhouette (right) for k = 1 to 8.</figcaption></figure>
+
+<p><b>Cluster characteristics.</b> The three clusters explain 59% of the total variation (between-cluster SS / total SS). Table 5 and Figure 4 show the centres: each cluster is cheaper or dearer on <i>almost every</i> item, not on one, which confirms that the tiers describe an overall price level. Sugar is 1.00 in all tiers, as expected for a controlled price. The largest gaps are in tea bags (Budget 0.76) and wheat flour (Premium 1.22).</p>
+<table>
+  <caption><span class="cap">Table 5:</span> Cluster centres: price relative to the Penang median (1.00 = median).</caption>
+  <tr><th>Tier</th><th class="n">Shops</th><th class="n">Eggs</th><th class="n">Milk</th><th class="n">Margarine</th><th class="n">Milo</th><th class="n">Nescafe</th><th class="n">Sugar</th><th class="n">Creamer</th><th class="n">Tea</th><th class="n">Flour</th></tr>
+  <tr><td>Budget</td><td class="n">32</td><td class="n">0.92</td><td class="n">0.94</td><td class="n">0.89</td><td class="n">0.98</td><td class="n">0.91</td><td class="n">1.00</td><td class="n">0.90</td><td class="n">0.76</td><td class="n">0.93</td></tr>
+  <tr><td>Mid-range</td><td class="n">51</td><td class="n">0.99</td><td class="n">1.01</td><td class="n">0.98</td><td class="n">1.00</td><td class="n">1.02</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">1.01</td><td class="n">0.97</td></tr>
+  <tr><td>Premium</td><td class="n">22</td><td class="n">1.06</td><td class="n">1.07</td><td class="n">1.11</td><td class="n">1.09</td><td class="n">1.09</td><td class="n">1.00</td><td class="n">1.07</td><td class="n">1.06</td><td class="n">1.22</td></tr>
+</table>
+<figure><img src="../figures/02_cluster_centres.png" alt="Cluster centres"><figcaption><span class="cap">Figure 4:</span> Cluster centres per ingredient.</figcaption></figure>
+
+<p><b>Stability.</b> Because the silhouette of 0.35 indicates only moderate separation, we tested whether the tiers are a real, repeatable result or an artefact of one run. Agreement between two groupings of the same shops is measured with the <b>Adjusted Rand Index</b> (ARI): the share of shop pairs that both groupings treat the same way (together or apart), corrected for chance, so 1 means identical and 0 means random agreement.</p>
+<table>
+  <caption><span class="cap">Table 6:</span> Stability checks for the final K-means model.</caption>
+  <tr><th>Check</th><th>Result</th><th>What it shows</th></tr>
+  <tr><td>100 seeds, 1 random start each</td><td>64 of 100 runs identical; mean ARI 0.953</td><td>A single start often lands in a worse local minimum.</td></tr>
+  <tr><td>100 seeds, 50 starts each (final setting)</td><td>100 of 100 identical; ARI 1.000</td><td>With <code>nstart = 50</code> the solution does not depend on the seed.</td></tr>
+  <tr><td>200 bootstrap resamples of shops</td><td>Mean ARI 0.881 (5th percentile 0.732); 90.5% of shops keep their tier in ≥ 90% of refits</td><td>Tiers survive changes in which shops are observed.</td></tr>
+  <tr><td>Minimum items 5 / 7 instead of 6</td><td>ARI 0.909 (111 shops) / 0.959 (88 shops)</td><td>The result does not hinge on the coverage threshold.</td></tr>
+  <tr><td>Silhouette by tier</td><td>Budget 0.46, Mid-range 0.31, Premium 0.29; 1 shop negative</td><td>Budget is clearly separated; Mid and Premium overlap at their border.</td></tr>
+</table>
+<div class="out-label">Sample R console output (stability checks, <code>outputs/02_stability.csv</code>):</div>
+<pre>                                                  check   value
+1:                          Seeds, nstart = 1: mean ARI   0.953
+2:           Seeds, nstart = 1: runs identical to final  64.000
+3:                         Seeds, nstart = 50: mean ARI   1.000
+4:          Seeds, nstart = 50: runs identical to final 100.000
+5:                            Bootstrap (200): mean ARI   0.881
+6:                  Bootstrap (200): 5th percentile ARI   0.732
+7: Shops keeping their tier in >= 90% of bootstraps (%)  90.500
+8:                            Average silhouette, k = 3   0.350</pre>
+<figure class="half"><img src="../figures/02_stability.png" alt="Bootstrap tier stability"><figcaption><span class="cap">Figure 5:</span> Share of 200 bootstrap refits in which each shop keeps its tier.</figcaption></figure>
+<p><b>What the evaluation indicates.</b> The tiers are reproducible and robust to resampling and to the threshold, so they can be used. The moderate silhouette tells us how to read them: shop prices lie on a continuous scale from cheap to dear, and K-means cuts that scale into three bands rather than discovering three sharply distinct kinds of shop. Shops near a band edge (low tier stability, listed with a <code>tier_stability</code> column in <code>outputs/02_shop_tiers.csv</code>) should be treated as borderline. Figure 6 projects the shops onto the first two principal components for display; PC1 explains 61% of the variance and correlates at −0.997 with the shop's price index, so it is essentially the overall price level; this again supports the banding reading.</p>
+<figure class="half"><img src="../figures/02_clusters_pca.png" alt="PCA of shops coloured by tier"><figcaption><span class="cap">Figure 6:</span> Shops on the first two principal components, coloured by tier (display only).</figcaption></figure>
+
+<h2>2.7 Interpretation and recommendations</h2>
+<p><b>Findings.</b></p>
+<ul>
+  <li><b>A 17% gap between tiers.</b> Budget shops (32) charge on average 8.5% below the Penang median across the basket and Premium shops (22) 8.5% above.</li>
+  <li><b>Shop type predicts the tier,</b> although it was not used to form the clusters (Table 7): 10 of 13 hypermarkets are Budget, while 7 of 10 kedai runcit are Premium and none is Budget.</li>
+  <li><b>The cheapest shops are one chain.</b> The ten cheapest are all 99 Speedmart branches in Seberang Perai (price index 0.88–0.89), followed by Lotus's (formerly Tesco) hypermarkets.</li>
+  <li><b>The chain matters more than the category.</b> Pasar mini shops are spread across all three tiers (12 / 34 / 12).</li>
+</ul>
+<table>
+  <caption><span class="cap">Table 7:</span> Shops per tier by shop type and by district.</caption>
+  <tr><th>Shop type</th><th class="n">Budget</th><th class="n">Mid</th><th class="n">Premium</th><th style="width:4%"></th><th>District</th><th class="n">Budget</th><th class="n">Mid</th><th class="n">Premium</th></tr>
+  <tr><td>Hypermarket</td><td class="n">10</td><td class="n">2</td><td class="n">1</td><td></td><td>Seberang Perai Selatan</td><td class="n">6</td><td class="n">5</td><td class="n">0</td></tr>
+  <tr><td>Supermarket</td><td class="n">10</td><td class="n">10</td><td class="n">1</td><td></td><td>Seberang Perai Tengah</td><td class="n">12</td><td class="n">16</td><td class="n">3</td></tr>
+  <tr><td>Pasar mini</td><td class="n">12</td><td class="n">34</td><td class="n">12</td><td></td><td>Seberang Perai Utara</td><td class="n">6</td><td class="n">18</td><td class="n">5</td></tr>
+  <tr><td>Pasar basah</td><td class="n">0</td><td class="n">2</td><td class="n">1</td><td></td><td>Timur Laut</td><td class="n">4</td><td class="n">8</td><td class="n">8</td></tr>
+  <tr><td>Kedai runcit</td><td class="n">0</td><td class="n">3</td><td class="n">7</td><td></td><td>Barat Daya</td><td class="n">4</td><td class="n">4</td><td class="n">6</td></tr>
+</table>
+<p><b>How this answers the objective.</b> We now have a data-driven, validated label for each of 105 shops that summarises its prices across the whole basket, and a clear profile of which shops fall in each tier.</p>
+<p><b>Recommendations.</b></p>
+<ul>
+  <li><b>Restock at Budget-tier shops,</b> in practice hypermarkets and discount pasar-mini chains such as 99 Speedmart. On a basket like the Café Cost Index this saves roughly RM 14 per restock compared with a kedai runcit.</li>
+  <li><b>Avoid kedai runcit for planned restocks;</b> use them only for urgent top-ups.</li>
+  <li><b>Mainland cafés are well served.</b> Seberang Perai Selatan and Tengah have the most Budget shops, while the island districts (Timur Laut, Barat Daya) have proportionally more Premium shops.</li>
+  <li><b>Check borderline shops.</b> For a shop with low tier stability, check its current prices before relying on its tier.</li>
+</ul>
+<p><b>Results vs conclusions.</b> The clustering shows <i>which shops had lower shelf prices</i> in the second half of 2026. It does not show that a café's total cost is lower there: travel time, bulk discounts, delivery and product availability are outside the data. It also does not show <i>why</i> chains are cheaper.</p>
+<p><b>Limitations and improvements.</b> Tiers are based on six months of data and on surveyed shops only; prices change, so the analysis should be re-run periodically (the scripts make this a single command). Missing items were imputed from the shop's average, which may flatter a shop that is cheap on what it stocks. K-means assumes spherical clusters; with a continuous price scale a simpler quantile banding of the price index would give similar tiers, and K-means' added value is mainly that it uses the full item profile. Weighting items by how much a café actually buys would make the index more realistic.</p>
+
+<h1 class="pb">3. Analytical Problem 2: When Do Café Ingredient Prices Rise?</h1>
+<p class="todo">To be written next: Tasks 1–7 for the regression, using outputs/03_*.csv (including the clustered standard errors in 03_robust_se.csv and 03_diagnostics.csv).</p>
+
+<h1>4. Discussion</h1>
+<p class="todo">To be written.</p>
+
+<h1>5. AI Usage Declaration and Critical Evaluation</h1>
+<p class="todo">To be written. Sources: docs/ITERATION_LOG.md (iterations 2–4).</p>
+
+<h1>References</h1>
+<p class="todo">To be written.</p>
+
+</body>
+</html>

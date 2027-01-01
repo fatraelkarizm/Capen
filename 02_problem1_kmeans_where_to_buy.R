@@ -66,7 +66,9 @@ wide[, price_index := round(rowMeans(m), 3)]
 # name the clusters by their average price index: Budget < Mid-range < Premium
 ord <- wide[, .(idx = mean(price_index)), by = cluster][order(idx)]
 ord[, tier := c("Budget", "Mid-range", "Premium")[seq_len(.N)]]
-wide <- merge(wide, ord[, .(cluster, tier)], by = "cluster")
+# update join, not merge(): merge() re-sorts the rows by cluster, and then
+# wide would no longer line up with the rows of the matrix m
+wide[ord, tier := i.tier, on = "cluster"]
 wide[, tier := factor(tier, levels = c("Budget", "Mid-range", "Premium"))]
 
 shops <- unique(d[, .(premise_code, premise, premise_type, district)])
@@ -110,10 +112,82 @@ p <- ggplot(res, aes(premise_type, fill = tier)) + geom_bar(position = "fill") +
   labs(title = "Share of each price tier by shop type", x = NULL, y = NULL, fill = NULL)
 ggsave(file.path(fig_dir, "02_tier_by_shop_type.png"), p, width = 8, height = 4, dpi = 150)
 
-# ---- Sensitivity: does the result change with k or the item threshold? ----
+# ---- Stability: do the tiers survive a different start or different shops? ----
+# Adjusted Rand Index (ARI): agreement between two labellings of the same shops,
+# corrected for chance. 1 = identical grouping, 0 = no better than random.
+ari <- function(a, b) {
+  tab <- table(a, b); n <- sum(tab); c2 <- function(x) sum(choose(x, 2))
+  idx <- c2(tab); ea <- c2(rowSums(tab)); eb <- c2(colSums(tab))
+  exp_idx <- ea * eb / choose(n, 2)
+  (idx - exp_idx) / ((ea + eb) / 2 - exp_idx)
+}
+# tiers from centres: rank clusters by mean relative price (Budget < Mid < Premium)
+tier_of <- function(cl, centers) rank(rowMeans(centers))[cl]
+base_tier <- tier_of(km$cluster, km$centers)
+
+# (a) Random starts: 100 seeds, one start each vs 50 starts each
+seed_ari <- rbindlist(lapply(c(1, 50), function(ns) {
+  data.table(nstart = ns, ari = sapply(1:100, function(sd) {
+    set.seed(sd); k2 <- kmeans(m, centers = k, nstart = ns, iter.max = 100)
+    ari(base_tier, tier_of(k2$cluster, k2$centers)) }))
+}))
+print(seed_ari[, .(runs = .N, mean_ari = round(mean(ari), 3), min_ari = round(min(ari), 3),
+                   identical_runs = sum(ari > 0.999)), by = nstart])
+
+# (b) Bootstrap: refit on 200 resamples of the shops, then give every shop the
+# tier of its nearest bootstrap centre and compare with the full-data tiers.
+set.seed(24)
+boot <- sapply(1:200, function(b) {
+  kb <- kmeans(m[sample(nrow(m), replace = TRUE), ], centers = k, nstart = 50, iter.max = 100)
+  near <- apply(m, 1, function(x) which.min(colSums((t(kb$centers) - x)^2)))
+  tier_of(near, kb$centers)
+})
+boot_ari <- apply(boot, 2, function(t) ari(base_tier, t))
+wide[, tier_stability := round(rowMeans(boot == base_tier), 3)]
+cat(sprintf("\nBootstrap ARI: mean %.3f, 5th percentile %.3f\n", mean(boot_ari), quantile(boot_ari, .05)))
+stab_tier <- wide[, .(shops = .N, mean_stability = round(mean(tier_stability), 3),
+                      share_above_90pct = round(mean(tier_stability >= .9), 3)), by = tier][order(tier)]
+print(stab_tier)
+
+# (c) Silhouette per tier for the final model: which tier is well separated?
+sil3 <- silhouette(km$cluster, dist(m))
+wide[, silhouette := round(sil3[, 3], 3)]
+sil_tier <- wide[, .(mean_silhouette = round(mean(silhouette), 3), negative = sum(silhouette < 0)), by = tier][order(tier)]
+print(sil_tier)
+
+stab <- rbind(
+  data.table(check = "Seeds, nstart = 1: mean ARI", value = round(mean(seed_ari[nstart == 1, ari]), 3)),
+  data.table(check = "Seeds, nstart = 1: runs identical to final", value = seed_ari[nstart == 1, sum(ari > 0.999)]),
+  data.table(check = "Seeds, nstart = 50: mean ARI", value = round(mean(seed_ari[nstart == 50, ari]), 3)),
+  data.table(check = "Seeds, nstart = 50: runs identical to final", value = seed_ari[nstart == 50, sum(ari > 0.999)]),
+  data.table(check = "Bootstrap (200): mean ARI", value = round(mean(boot_ari), 3)),
+  data.table(check = "Bootstrap (200): 5th percentile ARI", value = round(quantile(boot_ari, .05), 3)),
+  data.table(check = "Shops keeping their tier in >= 90% of bootstraps (%)", value = round(100 * mean(wide$tier_stability >= .9), 1)),
+  data.table(check = "Average silhouette, k = 3", value = round(mean(sil3[, 3]), 3)))
+print(stab); fwrite(stab, file.path(out_dir, "02_stability.csv"))
+fwrite(merge(stab_tier, sil_tier, by = "tier"), file.path(out_dir, "02_stability_by_tier.csv"))
+res <- merge(res, wide[, .(premise_code, tier_stability, silhouette)], by = "premise_code")
+setorder(res, price_index); fwrite(res, file.path(out_dir, "02_shop_tiers.csv"))
+
+p <- ggplot(wide, aes(tier_stability, fill = tier)) + geom_histogram(binwidth = .05, boundary = 1) +
+  scale_fill_manual(values = c(Budget = "#2a9d8f", `Mid-range` = col_main, Premium = col_acc)) +
+  scale_x_continuous(labels = percent) +
+  labs(title = "How often each shop keeps its tier over 200 bootstrap refits",
+       x = "Share of bootstraps with the same tier", y = "Shops", fill = NULL)
+ggsave(file.path(fig_dir, "02_stability.png"), p, width = 7, height = 4, dpi = 150)
+
+# ---- Sensitivity: does the grouping change with the item threshold? ----
+# Refit with 5 and 7 minimum items and compare tiers on the shops both fits share.
 sens <- rbindlist(lapply(c(5, 6, 7), function(mi) {
-  keep <- rowSums(!is.na(as.matrix(dcast(shop_item, premise_code ~ short, value.var = "rel")[, ..feat_cols]))) >= mi
-  data.table(min_items = mi, shops = sum(keep))
+  w2 <- dcast(shop_item, premise_code ~ short, value.var = "rel")
+  w2 <- w2[rowSums(!is.na(w2[, ..feat_cols])) >= mi]
+  m2 <- as.matrix(w2[, ..feat_cols]); a2 <- rowMeans(m2, na.rm = TRUE)
+  for (j in seq_len(ncol(m2))) m2[is.na(m2[, j]), j] <- a2[is.na(m2[, j])]
+  set.seed(24); k2 <- kmeans(m2, centers = k, nstart = 50, iter.max = 100)
+  t2 <- setNames(tier_of(k2$cluster, k2$centers), w2$premise_code)
+  common <- intersect(names(t2), as.character(wide$premise_code))
+  data.table(min_items = mi, shops = nrow(w2),
+             ari_vs_final = round(ari(base_tier[match(common, wide$premise_code)], t2[common]), 3))
 }))
 print(sens); fwrite(sens, file.path(out_dir, "02_sensitivity_min_items.csv"))
 cat("\nDone: figures/02_*, outputs/02_*\n")

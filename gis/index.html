@@ -12,7 +12,7 @@
   input[type=checkbox] { accent-color:var(--accent); width:15px; height:15px; }
   * { box-sizing:border-box; }
   body { margin:0; font:13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text);
-         display:grid; grid-template-columns:280px 1fr 340px; height:100vh; overflow:hidden; }
+         display:grid; grid-template-columns:var(--lw,280px) 1fr var(--rw,360px); transition:grid-template-columns .25s; height:100vh; overflow:hidden; }
   aside { background:var(--panel); overflow-y:auto; padding:20px; }
   #left { border-right:1px solid var(--line); } #right { border-left:1px solid var(--line); }
   #map { position:relative; }
@@ -58,12 +58,41 @@
   .note { color:var(--mute); font-size:12px; }
   .maplibregl-popup-content { background:#fff; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; box-shadow:0 4px 16px rgba(20,30,50,.12); }
   .maplibregl-popup-tip { display:none; }
+  body.nl { --lw:0px; } body.nr { --rw:0px; }
+  body.nl #left, body.nr #right { padding:0; border:0; overflow:hidden; }
+  #topbar { position:absolute; top:16px; left:16px; right:56px; z-index:3; display:flex; gap:8px; align-items:flex-start; }
+  .btn { background:#fff; border:1px solid var(--line); border-radius:10px; height:38px; padding:0 12px; font:inherit; font-weight:600;
+         color:var(--text); cursor:pointer; box-shadow:0 4px 16px rgba(20,30,50,.08); white-space:nowrap; }
+  .btn:hover { border-color:var(--accent); } .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  #search { position:relative; flex:1; max-width:420px; }
+  #search input { width:100%; height:38px; border:1px solid var(--line); border-radius:999px; padding:0 14px 0 36px; font:inherit;
+                  box-shadow:0 4px 16px rgba(20,30,50,.08); outline:none; }
+  #search input:focus { border-color:var(--accent); }
+  #search svg { position:absolute; left:12px; top:11px; }
+  #results { position:absolute; top:44px; left:0; right:0; max-height:300px; overflow-y:auto; display:none; }
+  #results.on { display:block; }
+  #results div { padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--line); } #results div:hover { background:var(--accent-soft); }
+  #results small { display:block; color:var(--mute); }
+  #legend { top:64px !important; } #layers { top:64px !important; }
+  .tabs { display:flex; gap:4px; margin-bottom:12px; }
+  .tabs button { flex:1; }
+  .dec { border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+  .dec .q { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); font-weight:700; }
+  .dec .a { font-size:15px; font-weight:700; margin:4px 0; }
+  .dec .why { color:var(--mute); }
+  .dec ul { margin:6px 0 0; padding-left:18px; } .dec li { margin:2px 0; } .dec li.go { cursor:pointer; } .dec li.go:hover { color:var(--accent); }
+  .up { color:var(--premium); font-weight:600; } .down { color:var(--budget); font-weight:600; }
+  #help { position:fixed; inset:0; background:rgba(20,25,35,.45); z-index:10; display:none; align-items:center; justify-content:center; }
+  #help.on { display:flex; }
+  #help .card { max-width:560px; width:92%; padding:24px; max-height:90vh; overflow-y:auto; }
+  #help ol { padding-left:20px; } #help li { margin:10px 0; }
+  .side-x { float:right; background:none; border:0; color:var(--mute); cursor:pointer; font-size:18px; line-height:1; }
   @media (max-width:1000px) { body { grid-template-columns:1fr; grid-template-rows:auto 60vh auto; overflow:auto; height:auto; } }
 </style>
 </head>
 <body>
 <aside id="left">
-  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="11" fill="none" stroke="#f29d1f" stroke-width="3"/><circle cx="15" cy="15" r="4" fill="#1f2328"/><path d="M15 0v6M15 24v6M0 15h6M24 15h6" stroke="#1f2328" stroke-width="2"/></svg><h1><b>Capen<span>GIS</span></b></h1></div>
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="11" fill="none" stroke="#f29d1f" stroke-width="3"/><circle cx="15" cy="15" r="4" fill="#1f2328"/><path d="M15 0v6M15 24v6M0 15h6M24 15h6" stroke="#1f2328" stroke-width="2"/></svg><h1><b>Capen<span>GIS</span></b></h1><button class="side-x" title="Close sidebar" onclick="side('nl')">«</button></div>
   <p class="sub">Café ingredient prices at 169 Penang shops, 2023 to 2026 (PriceCatcher, KPDN)</p>
 
   <h2>Colour shops by</h2>
@@ -79,6 +108,13 @@
 </aside>
 
 <div id="map">
+  <div id="topbar">
+    <button class="btn" id="tg-left" title="Show or hide filters" onclick="side('nl')">☰ Filters</button>
+    <div id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" placeholder="Search shop, area or district (e.g. Lotus Sungai Dua)" autocomplete="off"><div id="results" class="card"></div></div>
+    <button class="btn" onclick="help(true)">? How to read</button>
+    <button class="btn primary" id="tg-right" title="Show or hide insights" onclick="side('nr')">Decisions ▸</button>
+  </div>
   <div id="legend"></div>
   <div id="layers" class="card"><b>Layers</b><label class="chk"><input type="checkbox" id="ly-d" checked>District fill</label><label class="chk"><input type="checkbox" id="ly-s" checked>Shops</label></div>
   <div id="timebar"><button id="play" title="Play">▶</button><input id="slider" type="range" min="0" step="1"><span id="month"></span></div>
@@ -86,7 +122,10 @@
 
 <aside id="right">
   <section id="shop"></section>
-  <section id="overview">
+  <button class="side-x" title="Close panel" onclick="side('nr')">»</button>
+  <div class="tabs seg" id="tabs"><button data-t="dec" class="on">Decisions</button><button data-t="overview">Explore data</button></div>
+  <section id="dec"></section>
+  <section id="overview" style="display:none">
     <h2 style="margin-top:0">Café Cost Index</h2>
     <div class="kpi"><div><small>Basket cost</small><b id="k-cci">–</b><small id="k-mon"></small></div>
       <div><small>Shops shown</small><b id="k-n">–</b><small>with current filters</small></div></div>
@@ -96,6 +135,25 @@
     <h2>Price trend per year (2023 to 2025)</h2><div id="trend"></div>
   </section>
 </aside>
+
+<div id="help" onclick="if(event.target===this)help(false)"><div class="card">
+  <button class="side-x" onclick="help(false)">✕</button>
+  <h1>How to read this map</h1>
+  <p class="sub">The map answers one question for a café owner in Penang: where and when should I buy ingredients to pay less?</p>
+  <ol>
+    <li><b>Each dot is a shop</b> that the government (KPDN) checks prices at. There are 169 of them.</li>
+    <li><b>Dot colour = how cheap the shop is overall.</b> <span class="tag" style="background:#2f9e5b">Budget</span> shops are about 8% cheaper than a normal Penang shop,
+      <span class="tag" style="background:#e0a526">Mid-range</span> are about normal, <span class="tag" style="background:#d9473f">Premium</span> are about 8% dearer.
+      Grey dots did not sell enough of the nine ingredients to be ranked.</li>
+    <li><b>Area colour = the district.</b> Green districts are cheaper for a full basket of ingredients, orange ones dearer. The price on each district is what one of each ingredient costs there.</li>
+    <li><b>Want one ingredient only?</b> Pick it under <i>Ingredient</i> and switch to <i>Item price</i>. Now green dots sell it below the Penang median that month, red dots above it.</li>
+    <li><b>The slider at the bottom</b> moves through time, Jan 2023 to Dec 2026. Press ▶ to watch prices change.</li>
+    <li><b>Click a dot</b> to see that shop's prices and how they compare with Penang over time. Use the search box to find a shop by name.</li>
+    <li><b>Just want the answer?</b> Open <i>Decisions</i> on the right: it sums up where, what and when to buy in plain words.</li>
+  </ol>
+  <p class="note">Tesco hypermarkets were renamed Lotus's in 2021, but PriceCatcher still lists some under the old name. This map shows them as Lotus's.</p>
+  <button class="btn primary" onclick="help(false)">Got it</button>
+</div></div>
 
 <script>
 const TIER_COL = { Budget:'#2f9e5b', 'Mid-range':'#e0a526', Premium:'#d9473f', 'Not ranked':'#9aa1ab' };
@@ -214,9 +272,76 @@ function checks(el, key, values) {
   document.getElementById(el).onchange = e => { e.target.checked ? S.f[key].add(e.target.value) : S.f[key].delete(e.target.value); render(); };
 }
 
+function side(cls) {
+  document.body.classList.toggle(cls);
+  document.getElementById('tg-right').textContent = document.body.classList.contains('nr') ? '◂ Decisions' : 'Decisions ▸';
+  setTimeout(() => map.resize(), 280);
+}
+function help(on) { document.getElementById('help').classList.toggle('on', on); if (!on) localStorage.setItem('capen-help', '1'); }
+function goShop(code) { const f = G.features.find(f => f.properties.code === code);
+  if (document.body.classList.contains('nr')) side('nr');
+  map.flyTo({ center:f.geometry.coordinates, zoom:14 }); showShop(code); }
+
+// Plain-language summary of the analysis, built from the outputs
+function decisions() {
+  const pct = (a, b) => Math.round((a / b - 1) * 100);
+  const types = [...D.cci_type].sort((a,b) => a.cost - b.cost), tc = types[0], te = types[types.length-1];
+  const dists = [...D.cci_district].sort((a,b) => a.cost - b.cost), dc = dists[0], de = dists[dists.length-1];
+  const best = G.features.filter(f => f.properties.index).sort((a,b) => a.properties.index - b.properties.index).slice(0, 5);
+  const fest = Object.fromEntries(D.festival.map(r => [r.festival, r]));
+  const up = D.trend.filter(r => r.pct_per_year >= 3).sort((a,b) => b.pct_per_year - a.pct_per_year);
+  const down = D.trend.filter(r => r.pct_per_year <= -1);
+  const last = D.cci[D.cci.length-1], first = D.cci[0];
+  document.getElementById('dec').innerHTML = `
+    <div class="dec"><div class="q">1 · What type of shop?</div>
+      <div class="a">Buy at ${tc.premise_type.toLowerCase()}s</div>
+      <div class="why">A basket of one of each ingredient costs <b>${rm(tc.cost)}</b> there and <b>${rm(te.cost)}</b> at ${te.premise_type.toLowerCase()} shops.
+        That is <b>${rm(te.cost - tc.cost)}</b> (${pct(te.cost, tc.cost)}%) more each time you restock.</div></div>
+    <div class="dec"><div class="q">2 · Which shops exactly?</div>
+      <div class="a">These 5 are the cheapest overall</div>
+      <ul>${best.map(f => `<li class="go" onclick="goShop(${f.properties.code})">${f.properties.name}
+        <span class="down">${Math.round((1 - f.properties.index) * 100)}% below</span> <span class="note">· ${f.properties.district}</span></li>`).join('')}</ul>
+      <div class="why" style="margin-top:6px">"Below" means cheaper than a typical Penang shop for the same items. Click one to see it on the map.</div></div>
+    <div class="dec"><div class="q">3 · Which area?</div>
+      <div class="a">${dc.district} is cheapest</div>
+      <div class="why">Basket ${rm(dc.cost)} vs ${rm(de.cost)} in ${de.district}. The gap between areas is smaller than between shop types, so the kind of shop matters more than where it is.</div></div>
+    <div class="dec"><div class="q">4 · When to stock up?</div>
+      <div class="a">Before the 3 weeks leading to Deepavali</div>
+      <div class="why">In those 3 weeks prices were about <span class="up">${fest['Deepavali'].pct_effect}% higher</span> than usual.
+        Before Chinese New Year (${fest['Chinese New Year'].pct_effect}%) and Hari Raya (${fest['Hari Raya Aidilfitri'].pct_effect}%) prices did not go up, so no need to rush then.</div></div>
+    <div class="dec"><div class="q">5 · Which ingredients to watch?</div>
+      <div class="a">Coffee and chocolate drinks keep getting dearer</div>
+      <ul>${up.map(r => `<li>${r.item}: <span class="up">+${r.pct_per_year}% a year</span></li>`).join('')}
+        ${down.map(r => `<li>${r.item}: <span class="down">${r.pct_per_year}% a year</span></li>`).join('')}
+        <li>Sugar 1kg: fixed at RM 2.85 (government price)</li></ul>
+      <div class="why" style="margin-top:6px">Buy the rising ones in bulk when you can store them. Falling ones: buy only what you need.</div></div>
+    <div class="dec"><div class="q">Overall</div>
+      <div class="a">The full basket barely moved</div>
+      <div class="why">${rm(first.cost)} in ${mlabel(first.month.slice(0,7))} and ${rm(last.cost)} in ${mlabel(last.month.slice(0,7))}. Savings come from <b>where</b> you buy, not from waiting.</div></div>
+    <p class="note">From PriceCatcher shelf prices (KPDN), Jan 2023 to Dec 2026. Shelf prices, not wholesale. Festival effects are patterns, not proof of cause.</p>`;
+}
+
 async function init() {
   [D, G, B] = await Promise.all(['data/summary.json', 'data/shops.geojson', 'data/districts.geojson'].map(u => fetch(u).then(r => r.json())));
-  G.features.forEach(f => { if (f.properties.tier === 'Not ranked') f.properties.tier = 'Not ranked'; });
+  // PriceCatcher still lists some Lotus's hypermarkets by their old Tesco name
+  G.features.forEach(f => { const p = f.properties; p.raw = p.name;
+    if (/^TESCO\b/.test(p.name)) p.name = p.name.replace(/^TESCO( EXTRA)?/, "LOTUS'S") + ' (ex-Tesco)'; });
+  decisions();
+  if (!localStorage.getItem('capen-help')) help(true);
+  document.getElementById('tabs').onclick = e => { const t = e.target.dataset.t; if (!t) return;
+    [...e.currentTarget.children].forEach(b => b.classList.toggle('on', b === e.target));
+    document.getElementById('dec').style.display = t === 'dec' ? '' : 'none';
+    document.getElementById('overview').style.display = t === 'overview' ? '' : 'none'; };
+  const q = document.getElementById('q'), res = document.getElementById('results');
+  q.oninput = () => { const t = q.value.trim().toLowerCase().replace(/lotus'?s?/, 'lotus');
+    if (t.length < 2) { res.className = 'card'; return; }
+    const words = t.split(/\s+/);
+    const hit = G.features.filter(f => { const p = f.properties, h = (p.name + ' ' + p.raw + ' ' + p.district + ' ' + p.type).toLowerCase().replace(/lotus'?s?/g, 'lotus');
+      return words.every(w => h.includes(w)); }).slice(0, 8);
+    res.innerHTML = hit.length ? hit.map(f => `<div data-c="${f.properties.code}">${f.properties.name}<small>${f.properties.type} · ${f.properties.district} · ${f.properties.tier}</small></div>`).join('')
+      : '<div class="note">No shop found</div>';
+    res.className = 'card on'; };
+  res.onclick = e => { const d = e.target.closest('[data-c]'); if (!d) return; res.className = 'card'; q.value = ''; goShop(+d.dataset.c); };
   S.item = D.items.includes('Eggs grade B x30') ? 'Eggs grade B x30' : D.items[0];
   S.t = D.months.length - 1;
   const uniq = k => [...new Set(G.features.map(f => f.properties[k]))].sort();
@@ -259,7 +384,7 @@ async function init() {
     pop.setLngLat(e.lngLat).setHTML(`<b>${p.name}</b><br><span class="note">${p.type} · ${p.tier}</span>` +
       (p.price && p.price !== 'null' ? `<br>${S.item}: ${rm(+p.price)}` : '')).addTo(map); });
   map.on('mouseleave', 'shops', () => { map.getCanvas().style.cursor = ''; pop.remove(); });
-  map.on('click', 'shops', e => showShop(e.features[0].properties.code));
+  map.on('click', 'shops', e => { if (document.body.classList.contains('nr')) side('nr'); showShop(e.features[0].properties.code); });
   render();
 }
 

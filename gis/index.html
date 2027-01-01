@@ -231,6 +231,10 @@
   .maplibregl-marker:has(.callout) { z-index:4; }
   .callout { display:flex; gap:8px; align-items:center; background:#fff; border-radius:12px; padding:8px 12px 8px 8px; box-shadow:0 6px 20px rgba(16,24,40,.2); cursor:pointer; white-space:nowrap; }
   .callout b { display:block; font-size:13px; } .callout span { font-size:12px; font-weight:700; } .callout i { color:#1e7b45; font-style:normal; font-weight:600; }
+  .segt.sm { margin:0 0 8px; width:max-content; } .segt.sm button { padding:5px 12px; flex:none; }
+  ol.rank .p small { display:block; text-align:right; font-size:11px; font-weight:700; } ol.rank .p small.d { color:#1e7b45; } ol.rank .p small.u { color:#b42318; }
+  .cmp { display:inline-block; font-size:10px; font-weight:700; border-radius:6px; padding:0 5px; margin-left:4px; vertical-align:1px; }
+  .cmp.full { background:#e9f8ef; color:#1e7b45; } .cmp.part { background:#fff4e5; color:#b54708; }
 </style>
 </head>
 <body>
@@ -287,7 +291,7 @@
       <div><small>Shops shown</small><b id="k-n">–</b><div class="note">with current filters</div></div></div>
     <div class="ins"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><div><b class="t">Best value</b><span id="k-ins"></span></div></div>
     <div class="segt" id="rtabs"><button data-t="cheap" class="on">Cheapest</button><button data-t="type">By shop type</button><button data-t="dist">By district</button></div>
-    <div class="tabp on" id="tp-cheap"><div class="note" id="rank-title" style="margin-bottom:4px"></div><ol class="rank" id="rank"></ol></div>
+    <div class="tabp on" id="tp-cheap"><div class="segt sm" id="rmode"><button data-m="item" class="on">Per item</button><button data-m="basket">Basket total</button></div><div class="note" id="rank-title" style="margin-bottom:4px"></div><ol class="rank" id="rank"></ol></div>
     <div class="tabp" id="tp-type"><div class="note" style="margin-bottom:6px">Basket of 8 ingredients, last 6 months</div><div id="by-type"></div></div>
     <div class="tabp" id="tp-dist"><div class="note" style="margin-bottom:6px">Basket of 8 ingredients, last 6 months</div><div id="by-district"></div></div>
     <div id="trend" style="display:none"></div>
@@ -453,10 +457,26 @@ function render() {
 
   const ranked = feats.filter(f => (f.properties.price != null || priceAt(f) != null) && (!ME || km(f) <= PL.maxKm))
     .map(f => ({ f, p: f.properties.price ?? priceAt(f) })).sort((a,b) => a.p - b.p).slice(0, 10);
-  document.getElementById('rank-title').textContent = `Cheapest ${S.item}, ${mlabel(m)}${ME ? ` · within ${PL.maxKm} km` : ''}`;
-  document.getElementById('rank').innerHTML = ranked.length ? ranked.map((x,i) =>
-    `<li data-c="${x.f.properties.code}"><span class="i">${i+1}</span><span>${x.f.properties.name}${ME ? `<br><span class="note">${kmTxt(km(x.f))}</span>` : ''}</span><span class="p">${rm(x.p)}</span></li>`).join('')
-    : '<li class="note">No shop priced this item in this month.</li>';
+  const dist = f => ME ? `<br><span class="note">${kmTxt(km(f))}</span>` : '';
+  const dlt = (v, ref) => { const x = v - ref; return `<small class="${x < 0 ? 'd' : 'u'}">${x < 0 ? '−' : '+'}RM ${Math.abs(x).toFixed(2)}</small>`; };
+  if (RM_MODE === 'item') {
+    document.getElementById('rank-title').textContent = `Cheapest ${S.item}, ${mlabel(m)}${ME ? ` · within ${PL.maxKm} km` : ''} · vs median ${med ? rm(med) : 'n/a'}`;
+    document.getElementById('rank').innerHTML = ranked.length ? ranked.map((x,i) =>
+      `<li data-c="${x.f.properties.code}"><span class="i">${i+1}</span><span>${x.f.properties.name}${dist(x.f)}</span><span class="p">${rm(x.p)}${med ? dlt(x.p, med) : ''}</span></li>`).join('')
+      : '<li class="note">No shop priced this item in this month.</li>';
+  } else {
+    const BK = D.items.filter(it => it !== 'Milo 900g'), ref = BK.reduce((a, it) => a + medianNow(it), 0);
+    const rows = feats.filter(f => !ME || km(f) <= PL.maxKm).map(f => { let tot = 0, n = 0, refn = 0;
+        BK.forEach(it => { const lp = lastPrice(f, it, 3); if (lp) { tot += lp.p; n++; refn += medianNow(it); } });
+        return { f, tot, n, refn }; }).filter(x => x.n >= 5)
+      .sort((a, b) => (b.n === BK.length) - (a.n === BK.length) || a.tot / a.refn - b.tot / b.refn).slice(0, 5);
+    document.getElementById('rank-title').innerHTML = `Top 5 one-stop shops, basket of ${BK.length} items · market ${rm(ref)}`;
+    document.getElementById('rank').innerHTML = rows.length ? rows.map((x, i) =>
+      `<li data-c="${x.f.properties.code}"><span class="i">${i+1}</span><span>${x.f.properties.name}<span class="cmp ${x.n === BK.length ? 'full' : 'part'}">${x.n}/${BK.length} items</span>${dist(x.f)}</span>
+       <span class="p">${rm(x.tot)}${dlt(x.tot, x.refn)}</span></li>`).join('')
+      + '<li class="note" style="cursor:default">Prices from the last 3 months. Shops with every item are ranked first; a partial basket is compared with the market price of the same items.</li>'
+      : '<li class="note">No shop has enough basket items here.</li>';
+  }
 
   document.getElementById('legend').innerHTML = S.mode === 'tier'
     ? Object.entries(TIER_COL).map(([k,v]) => `<div class="row"><span class="dot" style="background:${v}"></span>${k}</div>`).join('')
@@ -489,7 +509,7 @@ function chart(series, median) {
 }
 
 // ---------- district label cards & shop callout ----------
-const DL = {}; let CO = null, LF = [];
+const DL = {}; let CO = null, LF = []; let RM_MODE = 'item';
 function labelPoint(f) {
   const g = f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
   const ring = polys.map(p => p[0]).sort((a,b) => b.length - a.length)[0];
@@ -816,6 +836,8 @@ async function init() {
   window.mapPad = pad; pad();
   new ResizeObserver(() => map.resize()).observe(document.getElementById('map'));
   if (innerWidth <= 1100) document.body.classList.add('nr');
+  document.getElementById('rmode').onclick = e => { const b = e.target.closest('button'); if (!b) return; RM_MODE = b.dataset.m;
+    document.querySelectorAll('#rmode button').forEach(x => x.classList.toggle('on', x === b)); render(); };
   document.getElementById('rtabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
     document.querySelectorAll('#rtabs button').forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll('.tabp').forEach(p => p.classList.toggle('on', p.id === 'tp-' + b.dataset.t)); };

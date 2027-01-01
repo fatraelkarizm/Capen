@@ -206,3 +206,20 @@ cheapest shop in Penang. Clicking the callout opens the shop's details.
 
 **Result.** Checked from a point in Sungai Dua: the callout shows Mydin Hypermarket Bukit Jambul,
 RM 10.49 for a tray of eggs, 2.4 km away; Seberang Perai Selatan carries the "Lowest cost" tag.
+
+---
+
+## Iteration 12 · 2027-01-01 · Website: sharper price comparison, no new panels
+
+**Gap.** The map's cheapest list only ranked one item, gave a bare price with no reference, and
+a shop missing some items could look cheap on a basket simply because fewer prices were added up.
+
+**Action.** In the insights card's *Cheapest* tab: a `Per item | Basket total` toggle. *Per item*
+shows each shop's price with its difference from the Penang median (e.g. −RM 1.85). *Basket
+total* ranks the top 5 one-stop shops on the 8-item Café Cost Index basket (Milo excluded, as in
+the index), each with its difference from the market basket and an `n/8 items` badge; shops with
+every item rank first, and a partial basket is compared with the market price of the same items
+only. The basket KPI already shows the change vs the previous month.
+
+**Result.** Basket total, last 3 months: Econsave Cash & Carry Raja Uda RM 70.05 (8/8), −RM 10.85
+vs the market basket of RM 80.90, followed by four Lotus's hypermarkets at RM 70.41–70.88.

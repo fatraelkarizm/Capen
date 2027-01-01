@@ -30,6 +30,12 @@ def main():
     shops = df.drop_duplicates("premise_code")[["premise_code", "premise", "premise_type", "district"]]
     tiers = pd.read_csv(ROOT / "outputs" / "02_shop_tiers.csv")[["premise_code", "tier", "price_index"]]
     geo = pd.read_csv(OUT / "geocode_cache.csv")
+    # Hand-checked locations (gis/data/location_fixes.csv) win over the geocoder
+    fix = pd.read_csv(OUT / "location_fixes.csv").set_index("premise_code")
+    geo = geo.set_index("premise_code")
+    geo.loc[fix.index.intersection(geo.index), ["lat", "lon"]] = fix[["lat", "lon"]]
+    geo.loc[fix.index.intersection(geo.index), "precision"] = "checked"
+    geo = geo.reset_index()
     shops = shops.merge(tiers, on="premise_code", how="left").merge(geo, on="premise_code", how="left")
 
     rng = np.random.default_rng(351)

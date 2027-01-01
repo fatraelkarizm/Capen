@@ -14,25 +14,28 @@ UA = {"User-Agent": "capen-gis/1.0 (student project)"}
 BOX = (100.15, 5.1, 100.6, 5.6)  # lon/lat bounds of Penang
 
 
-def query(q):
+def query(q, poi=False):
     url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(
-        {"q": q, "format": "json", "limit": 1, "countrycodes": "my",
+        {"q": q, "format": "json", "limit": 5, "countrycodes": "my",
          "viewbox": ",".join(map(str, BOX)), "bounded": 1})
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
         res = json.load(r)
     time.sleep(1.1)  # Nominatim limit: 1 request per second
+    if poi:  # a name search only counts when it hits an actual shop or market
+        res = [r for r in res if r.get("class") in ("shop", "amenity", "building")]
     return (float(res[0]["lat"]), float(res[0]["lon"])) if res else None
 
 
 def candidates(row):
     addr = str(row.address or "")
-    name = re.sub(r"\(PG\)|\d{3,}", " ", row.premise).strip()
+    name = re.sub(r"^TESCO( EXTRA)?", "LOTUS'S", row.premise)  # Tesco stores are now Lotus's
+    name = re.sub(r"\(PG\)|\d{3,}|SDN\.? ?BHD\.?|\s+", " ", name).strip()
     post = re.search(r"\b1[0-4]\d{3}\b", addr)
     parts = [p.strip() for p in addr.split(",") if p.strip()]
+    yield f"{name}, Pulau Pinang", "name"
     yield f"{addr}, Pulau Pinang", "address"
     if len(parts) > 1:
         yield f"{', '.join(parts[1:])}, Pulau Pinang", "area"
-    yield f"{name}, Pulau Pinang", "name"
     if post:
         yield f"{post.group()} Pulau Pinang", "postcode"
 
@@ -54,7 +57,7 @@ def main():
             hit, prec = None, "none"
             for q, p in candidates(row):
                 try:
-                    hit = query(q)
+                    hit = query(q, poi=(p == "name"))
                 except Exception as e:
                     print("error", row.premise_code, e)
                 if hit:

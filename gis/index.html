@@ -295,9 +295,9 @@
   .range b { font-size:13px; } .range i { font-style:normal; display:block; font-size:11px; }
   .range .bar2 { flex:1; height:6px; border-radius:3px; background:linear-gradient(90deg,#6fb26a,#f4d27a,#ea7a5c); position:relative; }
   .cmpbtn { width:100%; margin-top:12px; box-shadow:none; border:1px dashed var(--line); } .cmpbtn.on { border-color:var(--accent); color:#b86e00; background:var(--accent-soft); }
-  #cmpcard { display:none; position:absolute; left:50%; transform:translateX(-50%); bottom:92px; z-index:6; width:min(520px, calc(100% - 420px)); min-width:320px;
-    background:#fff; border-radius:16px; box-shadow:0 12px 32px rgba(16,24,40,.18); padding:14px 16px; }
-  #cmpcard.on { display:block; } body.nr #cmpcard { width:min(520px, calc(100% - 40px)); }
+  #cmpcard { display:none; position:absolute; left:16px; bottom:96px; z-index:6; width:min(420px, calc(100% - 400px)); min-width:300px;
+    background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px rgba(15,23,42,.14); padding:14px 16px; }
+  #cmpcard.on { display:block; } body.nr #cmpcard { width:min(420px, calc(100% - 32px)); }
   .cmpt td, .cmpt th { padding:6px 8px; text-align:left; font-size:13px; border-bottom:1px solid var(--line); vertical-align:top; }
   .cmpt th { font-size:12px; cursor:pointer; } .cmpt th:hover { color:#b86e00; } .cmpt td.win { color:#1e7b45; font-weight:800; background:#f1faf4; }
 </style>
@@ -724,10 +724,13 @@ function showShop(code) {
       <div class="skpi"><small>${S.item}</small><b>${curItem ? rm(curItem[0]) : '–'}</b>${itemPct != null ? `<span class="${itemPct <= 0 ? 'd' : 'u'}">${itemPct <= 0 ? '↓ ' : '↑ '}${Math.abs(itemPct).toFixed(1)}% vs median</span>` : '<span class="m">No recent price</span>'}</div>
       <div class="skpi"><small>Basket est.</small><b>${bTot ? rm(bTot) : '–'}</b><span class="m">${avail}/${D.items.length} items tracked</span></div>
     </div>
-    <h2 style="margin:12px 0 6px">${S.item} over time</h2>${chart(p.prices[S.item] || D.months.map(()=>null), D.median[S.item])}
+    <h2 style="margin:12px 0 4px">${S.item} over time</h2>
+    <p class="note" style="margin:0 0 6px">Solid line = this shop's price · Dashed = Penang median across months</p>${chart(p.prices[S.item] || D.months.map(()=>null), D.median[S.item])}
     <h2 style="margin:14px 0 6px">Last known prices · up to ${mlabel(D.months[S.t])}</h2>
     <table>${D.items.map(it => { const l = p.prices[it] && last(it); const m = D.median[it]?.[S.t]; const diff = (l && m) ? l[0] - m : null;
-      return `<tr><td>${it}</td><td class="r">${l ? rm(l[0]) : '–'}</td><td class="r">${diff != null ? `<span class="sdlt ${diff <= 0 ? 'd' : 'u'}">${diff <= 0 ? '−' : '+'}RM ${Math.abs(diff).toFixed(2)}</span>` : '<span class="note">–</span>'}</td></tr>`; }).join('')}</table>
+      const ico = {'Eggs':'🥚','Fresh milk':'🥛','Margarine':'🧈','Milo':'🍫','Nescafe':'☕','Sugar':'🧂','Sweetened creamer':'🥫','Tea bags':'🍵','Wheat flour':'🌾'};
+      const icon = Object.entries(ico).find(([k]) => it.startsWith(k))?.[1] || '•';
+      return `<tr><td><span style="margin-right:6px">${icon}</span>${it}</td><td class="r">${l ? rm(l[0]) : '–'}</td><td class="r">${diff != null ? `<span class="sdlt ${diff <= 0 ? 'd' : 'u'}">${diff <= 0 ? '−' : '+'}RM ${Math.abs(diff).toFixed(2)}</span>` : '<span class="note">–</span>'}</td></tr>`; }).join('')}</table>
     <button class="btn primary cmpbtn ${CMP === code ? 'on' : ''}" style="border-style:solid" onclick="toggleCompare(${code})">${CMP === code ? 'Picked: click another shop to compare' : CMP ? '+ Compare with picked shop' : '+ Compare'}</button>`;
   if (CMP && CMP !== code) compareCard(CMP, code);
   map.getSource('shops') && map.setFilter('sel', ['==', ['get','code'], code]);

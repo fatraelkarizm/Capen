@@ -153,3 +153,21 @@ pages and the map.
 **Result.** Example: Nescafe 200g, 25 units a week, cheapest supplier Econsave Cash & Carry Raja
 Uda (RM 19.40 vs median RM 22.65) → about RM 352 a month, RM 4,225 a year. Savings assume the
 latest recorded shelf price holds.
+
+---
+
+## Iteration 9 · 2027-01-01 · Website: fewer, clearer pages
+
+**Gap.** Eight pages, several saying the same thing: *Decisions* repeated the takeaways of the
+*Executive overview*; *Festivals* was one more answer to "when do prices move", already the topic
+of *Price trends*. Emoji were used as icons, which render differently on every device.
+
+**Action.** Merged *Decisions* into the Executive overview as a "What to do" section of six
+action cards, and *Festivals* into **Trends & festivals** (festival verdict cards above the
+charts). Old links `#dec` and `#fest` still open the merged pages. Every emoji and arrow glyph
+was replaced by inline SVG line icons; cards got a light shadow and hover lift. Kept separate on
+purpose: *Shopping planner* (a whole list) vs *Supplier ranking* (one item, with the savings
+calculator).
+
+**Result.** Six pages: Executive overview, Shopping planner, Price map, Trends & festivals,
+Supplier ranking, Data & method. No emoji left in the page.

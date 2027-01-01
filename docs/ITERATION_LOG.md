@@ -133,3 +133,23 @@ question themselves: "I need eggs, sugar, creamer and Nescafe: where do I buy th
 RM 41.82; cheapest one-stop shop Lotus's Sungai Dua at 585 m, RM 36.88 (save 12%); splitting
 across 2 shops RM 36.62. Prices are the last recorded shelf price within the chosen window, so
 the page says to check the shop before a big purchase.
+
+---
+
+## Iteration 8 · 2027-01-01 · Website: executive framing
+
+**Gap.** The pages answered questions one at a time; a stakeholder landing on the site had no
+single screen with the headline numbers and the action to take.
+
+**Action.** New landing page **Executive overview**: an actionable takeaway (hypermarket vs
+kedai runcit basket saving, and the per-unit saving from the top-3 suppliers of the chosen
+item), four KPI cards (Café Cost Index, lowest price, shops covered, max district gap), basket
+cost by district (click to open that district on the map) and by shop type, a K-means tier
+donut, and the top 5 suppliers. **Shop ranking** became **Supplier ranking & savings**: top 10
+cheapest suppliers for the chosen item vs the Penang median, with search, and a procurement
+savings calculator (weekly volume → monthly and annual saving). One item picker now drives all
+pages and the map.
+
+**Result.** Example: Nescafe 200g, 25 units a week, cheapest supplier Econsave Cash & Carry Raja
+Uda (RM 19.40 vs median RM 22.65) → about RM 352 a month, RM 4,225 a year. Savings assume the
+latest recorded shelf price holds.

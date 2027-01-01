@@ -189,3 +189,20 @@ map view is padded so Penang is not hidden behind the insights card.
 
 **Result.** The map takes the whole content area; checked with filters open and closed, all
 three tabs, and no console errors.
+
+---
+
+## Iteration 11 · 2027-01-01 · Website: map reads at a glance
+
+**Gap.** District names and prices were plain map text that blended into the basemap, and the
+best shop for the chosen item was only visible in the side list.
+
+**Action.** District fill back to a warm cheap-to-dear scale (green → yellow → orange); each
+district gets a white label card with its name and price, and the cheapest one is tagged
+"Lowest cost" (click a card to filter the map to that district). A pin callout card sits on the
+map next to one shop: the clicked shop (with "Top 10 best value" or its rank), otherwise the
+cheapest shop near you when location is on ("Cheapest near you · 2.4 km"), otherwise the
+cheapest shop in Penang. Clicking the callout opens the shop's details.
+
+**Result.** Checked from a point in Sungai Dua: the callout shows Mydin Hypermarket Bukit Jambul,
+RM 10.49 for a tray of eggs, 2.4 km away; Seberang Perai Selatan carries the "Lowest cost" tag.

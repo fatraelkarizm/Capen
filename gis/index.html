@@ -225,6 +225,12 @@
   .segt button.on { background:#fff; color:var(--text); box-shadow:0 1px 3px rgba(16,24,40,.12); }
   .tabp { display:none; } .tabp.on { display:block; }
   @media (max-width:1100px) { #v-map #left { left:16px; } #v-map #right { width:min(340px, calc(100% - 32px)); } #topbar, #timebar { right:16px !important; } }
+  .dlab { background:#fff; border-radius:10px; padding:6px 10px; box-shadow:0 4px 14px rgba(16,24,40,.16); text-align:center; cursor:pointer; line-height:1.25; white-space:nowrap; }
+  .dlab b { display:block; font-size:12px; } .dlab span { font-size:12px; font-weight:700; color:#344054; } .dlab i { color:#1e7b45; font-style:normal; }
+  .dlab:hover { box-shadow:0 6px 18px rgba(16,24,40,.24); }
+  .maplibregl-marker:has(.callout) { z-index:4; }
+  .callout { display:flex; gap:8px; align-items:center; background:#fff; border-radius:12px; padding:8px 12px 8px 8px; box-shadow:0 6px 20px rgba(16,24,40,.2); cursor:pointer; white-space:nowrap; }
+  .callout b { display:block; font-size:13px; } .callout span { font-size:12px; font-weight:700; } .callout i { color:#1e7b45; font-style:normal; font-weight:600; }
 </style>
 </head>
 <body>
@@ -387,7 +393,7 @@
 
 <script>
 const TIER_COL = { Budget:'#2f9e5b', 'Mid-range':'#e0a526', Premium:'#d9473f', 'Not ranked':'#9aa1ab' };
-const DIST_RAMP = ['#f1f4f5','#dce8eb','#bcd6dc','#8fbcc6','#5f9aa8'];
+const DIST_RAMP = ['#6fb26a','#b5cf78','#f4d27a','#f3ab62','#ea7a5c'];
 const BAR_RAMP = ['#6f8f2e','#a3a23a','#cfa93c','#ef9a2d','#e0672a'];
 const S = { mode:'tier', item:null, t:0, f:{ tier:new Set(), type:new Set(), district:new Set() }, sel:null };
 let D, G, B, map;
@@ -428,6 +434,8 @@ function render() {
     f.properties.fill = v == null ? '#d9dce1' : DIST_RAMP[hi > lo ? Math.min(4, Math.floor((v - lo) / (hi - lo) * 5)) : 2];
     f.properties.label = f.properties.district + (v == null ? '' : '\n' + rm(v)); });
   map.getSource('districts').setData(B);
+  distLabels(dval, lo);
+  LF = feats; callout(feats);
 
   const m = D.months[S.t];
   document.getElementById('month').textContent = mlabel(m);
@@ -480,8 +488,40 @@ function chart(series, median) {
     <div class="note"><span style="color:#f29d1f">━</span> this shop &nbsp; <span>┅</span> Penang median &nbsp; ${rm(lo/.97)} to ${rm(hi/1.03)}</div>`;
 }
 
+// ---------- district label cards & shop callout ----------
+const DL = {}; let CO = null, LF = [];
+function labelPoint(f) {
+  const g = f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  const ring = polys.map(p => p[0]).sort((a,b) => b.length - a.length)[0];
+  let x = 0, y = 0; ring.forEach(c => { x += c[0]; y += c[1]; }); return [x / ring.length, y / ring.length];
+}
+function distLabels(dval, lo) {
+  const on = document.getElementById('ly-d').checked;
+  B.features.forEach(f => { const d = f.properties.district, v = dval[d];
+    if (!DL[d]) { const el = document.createElement('div'); el.className = 'dlab';
+      el.onclick = () => goDistrict(d);
+      DL[d] = new maplibregl.Marker({ element:el }).setLngLat(labelPoint(f)).addTo(map); }
+    const el = DL[d].getElement(); el.style.display = on && v != null ? '' : 'none';
+    el.innerHTML = `<b>${d}</b><span>${v != null ? rm(v) : ''}${v === lo ? ' <i>· Lowest cost</i>' : ''}</span>`; });
+}
+function callout(feats) {
+  const priced = feats.map(f => ({ f, p: f.properties.price ?? priceAt(f) })).filter(x => x.p != null).sort((a,b) => a.p - b.p);
+  const top10 = new Set(priced.slice(0, 10).map(x => x.f.properties.code));
+  let pick = null, tag = '';
+  if (S.sel) { const x = priced.find(x => x.f.properties.code === S.sel); if (x) { pick = x; tag = top10.has(S.sel) ? 'Top 10 best value' : `#${priced.indexOf(x) + 1} of ${priced.length}`; } }
+  if (!pick && ME) { const near = priced.filter(x => km(x.f) <= PL.maxKm); if (near.length) { pick = near[0]; tag = `Cheapest near you · ${kmTxt(km(pick.f))}`; } }
+  if (!pick && priced.length) { pick = priced[0]; tag = 'Lowest price in Penang'; }
+  if (CO) { CO.remove(); CO = null; }
+  if (!pick || !document.getElementById('ly-s').checked) return;
+  const p = pick.f.properties, el = document.createElement('div'); el.className = 'callout';
+  el.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="#ea5a3c" stroke="#fff" stroke-width="1.5"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>
+    <div><b>${p.name}</b><span>${rm(pick.p)} <i>| ${tag}</i></span></div>`;
+  el.onclick = e => { e.stopPropagation(); showShop(p.code); if (document.body.classList.contains('nr')) side('nr'); };
+  CO = new maplibregl.Marker({ element:el, anchor:'left', offset:[8, 0] }).setLngLat(pick.f.geometry.coordinates).addTo(map);
+}
+
 function showShop(code) {
-  S.sel = code;
+  S.sel = code; callout(LF);
   const p = G.features.find(f => f.properties.code === code).properties;
   const last = it => { const s = p.prices[it]; for (let i = S.t; i >= 0; i--) if (s[i] != null) return [s[i], i]; return null; };
   const approx = ['postcode','district','area'].includes(p.precision);
@@ -500,7 +540,7 @@ function showShop(code) {
     <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 0">`;
   map.getSource('shops') && map.setFilter('sel', ['==', ['get','code'], code]);
 }
-function closeShop() { S.sel = null; document.getElementById('shop').className = ''; map.setFilter('sel', ['==', ['get','code'], -1]); }
+function closeShop() { S.sel = null; callout(LF); document.getElementById('shop').className = ''; map.setFilter('sel', ['==', ['get','code'], -1]); }
 
 function checks(el, key, values) {
   S.f[key] = new Set(values);
@@ -821,12 +861,12 @@ async function init() {
     map.flyTo({ center:f.geometry.coordinates, zoom:14 }); showShop(+li.dataset.c); };
 
   map.addSource('districts', { type:'geojson', data:B });
-  map.addLayer({ id:'d-fill', type:'fill', source:'districts', paint:{ 'fill-color':['get','fill'], 'fill-opacity':.7 } });
+  map.addLayer({ id:'d-fill', type:'fill', source:'districts', paint:{ 'fill-color':['get','fill'], 'fill-opacity':.78 } });
   map.addLayer({ id:'d-line', type:'line', source:'districts', paint:{ 'line-color':'#fff', 'line-width':2 } });
-  map.addLayer({ id:'d-label', type:'symbol', source:'districts', layout:{ 'text-field':['get','label'], 'text-size':12,
+  map.addLayer({ id:'d-label', type:'symbol', source:'districts', layout:{ visibility:'none', 'text-field':['get','label'], 'text-size':12,
     'text-font':['Open Sans Bold'] }, paint:{ 'text-color':'#3b3f45', 'text-halo-color':'#fff', 'text-halo-width':1.5 } });
-  document.getElementById('ly-d').onchange = e => ['d-fill','d-line','d-label'].forEach(l => map.setLayoutProperty(l, 'visibility', e.target.checked ? 'visible' : 'none'));
-  document.getElementById('ly-s').onchange = e => ['shops','sel'].forEach(l => map.setLayoutProperty(l, 'visibility', e.target.checked ? 'visible' : 'none'));
+  document.getElementById('ly-d').onchange = e => { ['d-fill','d-line'].forEach(l => map.setLayoutProperty(l, 'visibility', e.target.checked ? 'visible' : 'none')); render(); };
+  document.getElementById('ly-s').onchange = e => ['shops','sel'].forEach(l => map.setLayoutProperty(l, 'visibility', e.target.checked ? 'visible' : 'none')) || callout(LF);
   map.addSource('shops', { type:'geojson', data:{ type:'FeatureCollection', features:[] } });
   map.addLayer({ id:'shops', type:'circle', source:'shops', paint:{
     'circle-color':['get','colour'], 'circle-stroke-color':'#fff', 'circle-stroke-width':1.5,

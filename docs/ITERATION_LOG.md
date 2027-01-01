@@ -112,3 +112,24 @@ appendices.
 
 **Action (planned).** Move long code listings and console output to Appendix B, shrink some
 figures to half width, and keep only the key tables in the main text.
+
+---
+
+## Iteration 7 · 2027-01-01 · Website: from "look at data" to "decide what to buy"
+
+**Gap.** The map showed prices, but a café owner still had to work out the answer to the real
+question themselves: "I need eggs, sugar, creamer and Nescafe: where do I buy them cheapest?"
+
+**Action.** New landing page **Shopping planner** (`gis/index.html`, `#plan`):
+- tick items and quantities; filter by district, shop type and how recent a price must be;
+- "Use my location" (browser geolocation, nothing is sent anywhere) with a distance slider;
+- results: typical Penang cost of the list, the cheapest single shop that has everything, the
+  cheapest total if you split the list across shops (and how many shops that means), and the
+  cheapest shop per item with two runners-up; every row opens the shop on the map.
+- On the map, a **Near me** button ranks the cheapest shops for the chosen item within the same
+  distance and shows the distance to each.
+
+**Result.** Example from Sungai Dua (eggs, sugar, creamer, Nescafe, one each): typical cost
+RM 41.82; cheapest one-stop shop Lotus's Sungai Dua at 585 m, RM 36.88 (save 12%); splitting
+across 2 shops RM 36.62. Prices are the last recorded shelf price within the chosen window, so
+the page says to check the shop before a big purchase.

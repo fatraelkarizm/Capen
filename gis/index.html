@@ -1040,8 +1040,15 @@ async function init() {
   checks('f-tier', 'tier', ['Budget','Mid-range','Premium','Not ranked']);
   checks('f-type', 'type', uniq('type'));
   checks('f-district', 'district', uniq('district'));
-  document.getElementById('item').innerHTML = D.items.map(i => `<option ${i===S.item?'selected':''}>${i}</option>`).join('');
-  document.getElementById('item').onchange = e => setItem(e.target.value);
+  document.getElementById('item').innerHTML = `<option value="__all__">All ingredients (Basket)</option>` + D.items.map(i => `<option value="${i}" ${i===S.item?'selected':''}>${i}</option>`).join('');
+  document.getElementById('item').onchange = e => {
+    if (e.target.value === '__all__') {
+      S.mode = 'tier'; RM_MODE = 'basket';
+      document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'tier'));
+      document.querySelectorAll('#rmode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'basket'));
+      render();
+    } else setItem(e.target.value);
+  };
   document.getElementById('mode').onclick = e => { if (!e.target.dataset.m) return; S.mode = e.target.dataset.m;
     [...e.currentTarget.children].forEach(b => b.classList.toggle('on', b === e.target)); render(); };
   const sl = document.getElementById('slider'); sl.max = D.months.length - 1; sl.value = S.t;

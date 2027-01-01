@@ -1,0 +1,9 @@
+measure,value
+"R-squared (train, log scale, includes item differences)",0.9866
+R-squared within items (train),0.186
+"RMSE 2026, RM: model",1.5236
+"RMSE 2026, RM: baseline item average",1.5219
+"RMSE 2026, RM: baseline last known shop price",1.2867
+MAPE 2026 %: model,9.4127
+MAPE 2026 %: baseline item average,10.0103
+MAPE 2026 %: baseline last known shop price,6.8833

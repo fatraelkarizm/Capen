@@ -1,0 +1,8 @@
+# raw monthly downloads (re-created by 00_get_data.R)
+data/raw/
+# derived file (re-created by 01_eda_cafe_cost_index.R)
+data/penang_cafe_prices_clean.csv
+# R session files
+.Rhistory
+.RData
+.Rproj.user/

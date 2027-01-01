@@ -1,0 +1,13 @@
+window_days,festival,pct_effect,p
+7,Chinese New Year,-0.21,0.258
+7,Hari Raya Aidilfitri,-0.83,6.72e-07
+7,Deepavali,1.94,1.34e-34
+14,Chinese New Year,-0.17,0.228
+14,Hari Raya Aidilfitri,-0.65,8.15e-07
+14,Deepavali,2.36,1.54e-79
+21,Chinese New Year,-0.23,0.0608
+21,Hari Raya Aidilfitri,-0.46,3.05e-05
+21,Deepavali,2.59,6.13e-130
+28,Chinese New Year,-0.1,0.351
+28,Hari Raya Aidilfitri,-0.27,0.00612
+28,Deepavali,2.72,1.83e-183

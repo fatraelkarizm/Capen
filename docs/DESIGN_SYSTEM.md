@@ -53,9 +53,10 @@ street names, hospitals and malls (from zoom 14); then buildings, food places an
 District tints run from 4% to 27% of one ink, under the sea and the streets, and fade out as you zoom in. Tickets and
 district names move to free space, so they do not cover shops. Shop names and prices give way when there is no room.
 
-**Chain logos.** Shops of nine chains carry their logo in a small white plate (red for Mydin, whose mark is white),
-beside the name and, from zoom 14, above the map dot. A logo only says which chain a shop is; the dot colour still
-carries the price. The logos belong to their owners.
+**Shop marks.** Every shop in a list leads with a mark of one size, so names line up: the logo of its chain (twelve
+chains), else a plain market or shop icon. A logo is a white plate, red or dark red where the mark itself is white or
+yellow. Marks sit beside a name, never inside a sentence. On the map, logos show above the dot from zoom 14; a logo only
+says which chain a shop is, and the dot colour still carries the price. The logos belong to their owners.
 
 ## Type
 
@@ -115,5 +116,7 @@ Motion answers an action or shows a difference, and never delays reading.
 | Map panes and sheets | Slide in, leave faster than they enter | 280 to 380 ms, 200 to 240 ms |
 | Navigation marker | Slides to the new page | 260 ms |
 | Page change | Fade | 180 ms |
+| Festival and trend estimates, first view | Travel from zero to their value | 600 ms, once |
+| Planner recommends a different shop | The answer fades in | 220 ms |
 
 With reduced motion turned on, movement is removed and only colour and opacity change.

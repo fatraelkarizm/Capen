@@ -1,5 +1,5 @@
 // Price map: dots per shop, district fill, filters, price lists, shop details and comparison.
-import { $, ALL, COL, DIST_INK, DIST_TINT, S, TIERS, TIER_COL, basketAt, basketItems, db, dirClass, distTxt, icon, km, labelSpot, lastPrice, locate, medianNow, mlabel, pctVs, plural, price, rampStep, rm, shop, signed, sorted, tier, tintRamp, typeName, vsMedian, logo, logoSrc, BRANDS } from './core.js';
+import { $, ALL, COL, DIST_INK, DIST_TINT, S, TIERS, TIER_COL, basketAt, basketItems, db, dirClass, distTxt, icon, km, labelSpot, lastPrice, locate, medianNow, mlabel, pctVs, plural, price, rampStep, rm, shop, signed, sorted, tier, tintRamp, typeName, vsMedian, logo, logoSrc, BRANDS, PLATE } from './core.js';
 import { dotPlot, lineChart, sparkPath } from './charts.js';
 import { PLAIN, style } from './basemap.js';
 import { circle, paint, ratio } from './marks.js';
@@ -99,8 +99,8 @@ function addLogos() {
     img.onload = () => {
       const w = 52, h = 24, c = Object.assign(document.createElement('canvas'), { width: w * ratio, height: h * ratio }), g = c.getContext('2d');
       g.scale(ratio, ratio); g.beginPath(); g.roundRect(.5, .5, w - 1, h - 1, 3);
-      g.fillStyle = b === 'mydin' ? '#c4161c' : '#fff'; g.fill(); g.strokeStyle = '#b9c4c0'; g.stroke();
-      const k = Math.min((w - 8) / (img.naturalWidth || 300), (h - 6) / (img.naturalHeight || 45)), iw = (img.naturalWidth || 300) * k, ih = (img.naturalHeight || 45) * k;
+      g.fillStyle = PLATE[b] || '#fff'; g.fill(); g.strokeStyle = '#b9c4c0'; g.stroke();
+      const k = Math.min((w - 8) / img.naturalWidth, (h - 6) / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
       g.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
       map.addImage(`logo|${b}`, g.getImageData(0, 0, c.width, c.height), { pixelRatio: ratio });
       done();
@@ -192,7 +192,7 @@ async function openGroup(f) {
   const p = shop(a.properties.code).properties;
   chooser?.remove();
   chooser = new maplibregl.Popup({ closeButton: false, offset: 20, maxWidth: '280px', className: 'choose' }).setLngLat(f.geometry.coordinates)
-    .setHTML(`<p>${plural(all.length, 'shop')} ${p.radius ? 'known only to be' : 'here'}${p.place ? `${p.radius ? ` ${inOn(p.place)}` : ','} ${p.place}` : ''}</p>${all.map(l => { const s = shop(l.properties.code), v = priceAt(s); return `<button type="button" data-shop="${l.properties.code}"><span>${logo(s.properties)}${s.properties.name}</span><small>${v == null ? s.properties.tier : rm(v)}</small></button>`; }).join('')}`).addTo(map);
+    .setHTML(`<p>${plural(all.length, 'shop')} ${p.radius ? 'known only to be' : 'here'}${p.place ? `${p.radius ? ` ${inOn(p.place)}` : ','} ${p.place}` : ''}</p>${all.map(l => { const s = shop(l.properties.code), v = priceAt(s); return `<button type="button" data-shop="${l.properties.code}">${logo(s.properties)}<span class="who">${s.properties.name}</span><small>${v == null ? s.properties.tier : rm(v)}</small></button>`; }).join('')}`).addTo(map);
 }
 const metres = ([a, b], [c, d]) => 111195 * Math.hypot((a - c) * Math.cos(b * Math.PI / 180), b - d);
 const inOn = place => /^(Jalan|Lorong|Lebuh|Lebuhraya|Persiaran|Tingkat|Medan) /.test(place) ? 'on' : 'in';
@@ -261,7 +261,7 @@ function index() {
 
 function ranking(med) {
   const near = f => !S.me || km(f) <= S.maxKm, diff = (v, ref) => ref == null ? '' : `<small>${vsMedian(pctVs(v, ref))}</small>`;
-  const row = (f, p, ref, extra = '') => `<li><button type="button" data-shop="${f.properties.code}"><span class="who"><b>${logo(f.properties)}${f.properties.name}</b><small>${[typeName(f.properties.type), distTxt(f), extra].filter(Boolean).join(', ')}</small></span><span class="tot"><b>${rm(p)}</b>${diff(p, ref)}</span></button></li>`;
+  const row = (f, p, ref, extra = '') => `<li><button type="button" data-shop="${f.properties.code}">${logo(f.properties)}<span class="who"><b>${f.properties.name}</b><small>${[typeName(f.properties.type), distTxt(f), extra].filter(Boolean).join(', ')}</small></span><span class="tot"><b>${rm(p)}</b>${diff(p, ref)}</span></button></li>`;
   if (!feats.length && S.mode === 'tier') { $('rank-title').textContent = ''; $('rank').innerHTML = '<li class="empty">No shops match these filters. Reset them to see all 169 shops.</li>'; return; }
   const within = S.me ? ` within ${S.maxKm} km of you` : '';
   if (S.rank === 'item') {
@@ -365,9 +365,9 @@ function drawShops(med = db.D.median[S.item][S.t]) {
 // One price ticket at a time: on the selected shop, else on the cheapest one
 function drawCallout(pick, tag, cheapest, pinned) {
   callout?.remove(); callout = null;
-  if (!pick || !$('ly-s').checked || (pick.p == null && !pinned)) return;
+  if (!pick || !$('ly-s').checked || (pick.p == null && !pinned) || (pinned && narrow() && isOpen('shop'))) return;
   const { code, name, radius } = pick.f.properties, exactPin = pinned && !radius;
-  const el = Object.assign(document.createElement('button'), { type: 'button', innerHTML: pick.p == null ? `<small>${name}</small><small class="long">No ${S.item} price this month</small>` : `<small>${tag}</small>${price(pick.p)}<small>${name}</small>` });
+  const el = Object.assign(document.createElement('button'), { type: 'button', innerHTML: (pick.f.properties.brand ? logo(pick.f.properties) : '') + (pick.p == null ? `<small>${name}</small><small class="long">No ${S.item} price this month</small>` : `<small>${tag}</small>${price(pick.p)}<small>${name}</small>`) });
   el.dataset.shop = code; el.insertAdjacentHTML('beforeend', '<i class="lead"></i>');
   let at = pick.f.geometry.coordinates;
   const look = cheapest ? 'callout' : 'callout plain';
@@ -423,7 +423,7 @@ function shopPanel() {
   const gapNow = cur != null && med != null ? pctVs(cur, med) : null;
   $('shop').innerHTML = `
     <button type="button" class="link back" data-close="shop">${icon('back')}All shops</button>
-    <div class="pane-hd"><h2>${logo(p)}${p.name}</h2><button type="button" class="icon-btn only-sheet" data-close="shop" aria-label="Close shop details">${icon('close')}</button></div>
+    <div class="pane-hd">${logo(p, 'big')}<h2>${p.name}</h2><button type="button" class="icon-btn only-sheet" data-close="shop" aria-label="Close shop details">${icon('close')}</button></div>
     <p>${typeName(p.type)}, ${p.district}</p>
     <p class="addr">${p.address}</p>
     ${p.radius ? `<p class="approx"><b>Approximate location.</b> This address is not mapped yet. The shop is ${inOn(p.place)} ${p.place}, somewhere inside the circle.</p>` : ''}
@@ -457,7 +457,7 @@ function compareCard(a, b) {
   const row = (name, f) => `<tr><td>${name}</td><td class="n ${f(A, Z)[1]}">${f(A, Z)[0]}</td><td class="n ${f(Z, A)[1]}">${f(Z, A)[0]}</td></tr>`;
   const el = $('cmpcard'); el.hidden = false;
   el.innerHTML = `<div class="pane-hd"><h2>Compare</h2><button type="button" class="icon-btn" data-close="cmp" aria-label="Close comparison">${icon('close')}</button></div>
-    <table class="list"><thead><tr><th></th>${[A, Z].map(x => `<th class="n"><button type="button" class="link" data-shop="${x.p.code}">${logo(x.p)}${x.p.name}</button></th>`).join('')}</tr></thead><tbody>
+    <table class="list"><thead><tr><th></th>${[A, Z].map(x => `<th class="n"><button type="button" class="link" data-shop="${x.p.code}">${x.p.name}</button></th>`).join('')}</tr></thead><tbody>
       ${row(S.item, (x, y) => [x.item == null ? 'no recent price' : rm(x.item), win(x.item, y.item)])}
       ${same.length ? row(same.length === 8 ? 'Basket of 8' : `${plural(same.length, 'item')} both sell`, (x, y) => [rm(x.tot), win(x.tot, y.tot)]) : ''}
       ${row('Tier', x => [tier(x.p.tier), ''])}</tbody></table>
@@ -547,7 +547,7 @@ export function initMap() {
     const shops = G.features.filter(({ properties: p }) => has(norm(`${p.name} ${p.raw} ${p.district} ${p.type} ${p.address}`))).slice(0, 8);
     res.innerHTML = head('Districts', dists.map(d => `<button type="button" data-district="${d}"><b>${d}</b><small>District, ${G.features.filter(f => f.properties.district === d).length} shops</small></button>`))
       + head('Places', spots.map(({ p, i }) => `<button type="button" data-place="${i}"><b>${p[0]}</b><small>${p[1][0].toUpperCase() + p[1].slice(1)}, ${p[4]}, ${near([p[2], p[3]]) ? plural(near([p[2], p[3]]), 'shop') : 'no shops'} within 2 km</small></button>`))
-      + head('Shops', shops.map(({ properties: p }) => `<button type="button" data-shop="${p.code}"><b>${logo(p)}${p.name}</b><small>${p.address}</small></button>`))
+      + head('Shops', shops.map(({ properties: p }) => `<button type="button" data-shop="${p.code}">${logo(p)}<span class="who"><b>${p.name}</b><small>${p.address}</small></span></button>`))
       || '<p class="empty">Nothing found. Try a shorter name, a street or a district.</p>';
   };
   q.onkeydown = e => {

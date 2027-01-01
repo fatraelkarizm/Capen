@@ -3,15 +3,17 @@ import { $, S, belowMedian, db, dirClass, distTxt, km, kmTxt, lastPrice, locate,
 import { rail } from './charts.js';
 
 const PL = { qty: {}, district: '', type: '', recent: 3 };
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let shown = null;                 // the shop last recommended
 const START = ['Eggs grade B x30', 'Sugar 1kg', 'Sweetened creamer 500g', 'Nescafe 200g'];
 
 const gain = (v, ref) => { const d = ref - v; return Math.abs(d) < .005 ? 'the typical price' : `<span class="${dirClass(-d)}">${rm(Math.abs(d))} ${d > 0 ? 'less' : 'more'}</span>`; };
 const where = f => [typeName(f.properties.type), f.properties.district, distTxt(f)].filter(Boolean).join(', ');
-const link = p => `<button type="button" class="link" data-shop="${p.code}">${logo(p)}${p.name}</button>`;
+const link = p => `<button type="button" class="link" data-shop="${p.code}">${p.name}</button>`;
 
 function stopRow(x, total) {
   const p = x.f.properties;
-  return `<li><button type="button" data-shop="${p.code}"><span class="who"><b>${logo(p)}${p.name}</b><small>${where(x.f)}</small>${x.miss.length ? `<small>Missing: ${x.miss.join(', ')}</small>` : ''}</span>
+  return `<li><button type="button" data-shop="${p.code}">${logo(p)}<span class="who"><b>${p.name}</b><small>${where(x.f)}</small>${x.miss.length ? `<small>Missing: ${x.miss.join(', ')}</small>` : ''}</span>
     <span class="tot"><b>${rm(x.tot)}</b><small>${x.miss.length ? 'for the items it has' : gain(x.tot, total)}</small></span></button></li>`;
 }
 
@@ -68,6 +70,9 @@ export function planner() {
           <td class="n ${dirClass(Math.round(d))}">${signed(d, 0)}%</td><td class="n"><b>${rm(b.lp.p)}</b></td></tr>`;
       }).join('')}</tbody></table></section>`;
 
+  const answer = best ? p.code : 'none';
+  if (shown != null && shown !== answer && !calm.matches) out.querySelector('.verdict').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' });
+  shown = answer;
   if (showRail) {
     const lo = ways[0].v, hi = ways.at(-1).v, step = [.5, 1, 2, 5, 10, 20, 50, 100, 200].find(s => (hi - lo) / s <= 5) ?? 500;
     rail($('pl-rail'), ways.map((w, i) => ({ v: w.v, cls: i ? '' : 'best', html: `<b>${w.t}</b>${price(w.v)}<small>${w.s}</small>` })), { min: Math.floor(lo / step) * step, max: Math.ceil(hi / step) * step, step });

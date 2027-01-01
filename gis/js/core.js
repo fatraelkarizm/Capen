@@ -46,9 +46,12 @@ export async function loadData() {
 }
 
 // Chains with a logo in img/logos. Each logo belongs to its owner and only marks which chain a shop is
-export const BRANDS = { speedmart: /99 ?SPEEDMART/, lotus: /^TESCO|LOTUS/, econsave: /ECONSAVE/, mydin: /MYDIN/, aeonbig: /AEON BIG/, aeon: /AEON|JUSCO/, giant: /\bGIANT\b/, sunshine: /^SUNSHINE/, tf: /^TF\b|\bTF VALUE/ };
-export const logoSrc = b => `img/logos/${b}.${b === 'tf' ? 'svg' : 'png'}`;
-export const logo = p => p.brand ? `<img class="chain chain-${p.brand}" src="${logoSrc(p.brand)}" alt="" loading="lazy">` : '';
+export const BRANDS = { speedmart: /99 ?SPEEDMART/, lotus: /^TESCO|LOTUS/, econsave: /ECONSAVE/, mydin: /MYDIN/, aeonbig: /AEON BIG/, aeon: /AEON|JUSCO/, giant: /\bGIANT\b/, sunshine: /^SUNSHINE/, tf: /^TF\b|\bTF VALUE/,
+  billion: /BILLION SHOPPING/, jms: /^JMS\b/, mercato: /^MERCATO\b/ };
+// Marks drawn in white or yellow need their own ground
+export const PLATE = { mydin: '#c4161c', jms: '#651008' };
+export const logoSrc = b => `img/logos/${b}.png`;
+export const logo = (p, size = '') => `<span class="shopmark ${size}${p.brand ? ` chain-${p.brand}` : ''}" aria-hidden="true">${p.brand ? `<img src="${logoSrc(p.brand)}" alt="" loading="lazy">` : icon(p.type === 'Pasar Basah' ? 'stall' : 'store')}</span>`;
 
 // PriceCatcher writes names in capitals. Initials such as JMS or AEON keep theirs
 const CAPS = /^(99|AEON|JMS|LS|MF|SK|YS|TF|HR|KN|MS|MDJ|TGT|ZAF|AA|BM|TDD|PG|MPPP|A&B|BL|II|III)$/;

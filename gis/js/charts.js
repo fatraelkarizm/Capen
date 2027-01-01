@@ -148,6 +148,22 @@ export function forest(el, rows, { lo, hi, step, d = 1 }) {
       <span class="lane" style="--zero:${x(0)}%"><i class="ci" style="left:${x(r.lo)}%;width:${x(r.hi) - x(r.lo)}%"></i><i class="pt" style="left:${x(r.est)}%"></i></span>
       <span class="val"><b>${signed(r.est, d)}%</b><small>${signed(r.lo, d)} to ${signed(r.hi, d)}</small></span></div>`).join('')}
     <div class="f-row ruler" aria-hidden="true"><span></span><span class="lane">${ticks.map(t => `<em style="left:${x(t)}%">${t ? signed(t, 0) + '%' : '0'}</em>`).join('')}</span><span></span></div></div>`;
+  fromZero(el, rows, x);
+}
+// Each estimate starts at "no effect" and travels to its value, so direction and size are seen at once. Only the first time
+function fromZero(el, rows, x) {
+  if (calm.matches || el.dataset.seen) return;
+  const seen = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    seen.disconnect(); el.dataset.seen = 1;
+    el.querySelectorAll('.f-row:not(.ruler)').forEach((row, i) => {
+      const r = rows[i], lane = row.querySelector('.lane').offsetWidth, mid = (x(r.lo) + x(r.hi)) / 2;
+      const o = { duration: 600, delay: 120 + i * 60, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'backwards' };
+      row.querySelector('.pt').animate([{ transform: `translateX(${(x(0) - x(r.est)) / 100 * lane}px)` }, { transform: 'none' }], o);
+      row.querySelector('.ci').animate([{ transform: `translateX(${(x(0) - mid) / 100 * lane}px) scaleX(0)` }, { transform: 'none' }], o);
+    });
+  }, { threshold: .4 });
+  seen.observe(el);
 }
 
 // ---------- monthly lines ----------

@@ -367,3 +367,20 @@ The chain is read from the shop name (`BRANDS` in `gis/js/core.js`).
 **Result.** 35 of 169 shops carry a logo. JMS, Billion and Sugo have none, because no official website was found.
 Independent shops and markets have none. The logos are trademarks of their owners; permission to reuse them has not
 been asked.
+
+---
+
+## Iteration 21 · 2027-01-02 · Website: shop marks, three more chains, small motion
+
+**Gap.** Logos were too small to read, sat in the middle of sentences, made names start at different places in lists,
+and the selected shop's logo hid under its map ticket. On phones that ticket also hid under the shop sheet.
+
+**Action.** Lists now lead with a mark of one size: the chain logo, else a market or shop icon. Removed logos from
+running text. Added Billion, JMS and Mercato from their own websites, and used the compact official icons for
+99 Speedmart, Econsave and TF Value-Mart. The map ticket carries the logo, and is not drawn on phones while the shop
+sheet is open. Festival and trend estimates travel from zero the first time they are seen, and the planner's answer
+fades in when it changes.
+
+**Result.** 46 of 169 shops carry a logo. No official logo could be loaded for Sugo, Gama, C-Mart or Agrobazaar (their
+sites did not respond or refused), so they have the plain icon. The official JMS site lists two branches; the logo is
+shown for all seven shops named JMS. No horizontal overflow or broken image at 320, 390, 768, 1024, 1440 and 1920 px.

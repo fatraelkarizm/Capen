@@ -272,3 +272,115 @@ Font sizes (Calibri 12pt, tables 12pt) unchanged, so the A02 format is kept.
 
 **Result.** Main text from Introduction to the end of References: 20 pages (pages 2–21 of the
 PDF); cover, Appendix A and Appendix B come on top of that.
+
+---
+
+## Iteration 16 · 2027-01-02 · Website: uncleaned prices on the map
+
+**Gap.** `gis/build_data.py` read the raw price file, so the map skipped the outlier rule used in the
+analysis (below half or above twice the item's median). The site showed fresh milk at RM 88.50 at Sugo
+Fresh Supermarket BM in December 2026, a price the R scripts remove as a typing error.
+
+**Action.** Applied the same rule in `gis/build_data.py` and rebuilt the map data. Before the change, a
+rebuild gave files identical to the published ones, so every difference comes from this fix.
+
+**Result.** Two shop-month prices removed (fresh milk RM 88.50; eggs RM 4.30 at Tesco Bukit Mertajam, April
+2023) and one corrected (margarine at Billion Seberang Jaya, March 2026: RM 8.69 to RM 8.79). The Penang
+fresh milk median for December 2026 moves from RM 8.49 to RM 8.44. No file in `outputs/` changes.
+
+---
+
+## Iteration 17 · 2027-01-02 · Website: usability, phones and honest charts
+
+**Gap.**
+- Nothing appeared until the map had loaded, and a blocked map library left every page blank.
+- The time slider was labelled Jan to Dec, but it covers 48 months from 2023 to 2026.
+- Basket costs were drawn as bars on a cut axis, so a 10% gap between districts looked about 2.7 times as big.
+- Sugar and tea bags were shown with a coloured yearly trend although neither is significant (iteration 2).
+- On a phone the menu took a sixth of the width, and tables and map controls ran off the screen.
+- Choosing "All ingredients" on the overview or ranking page jumped to the map.
+
+**Action.** Split the 1,108-line page into HTML, CSS and six JavaScript files. The map loads only when opened,
+with a plain background if the basemap is down. The slider shows years at their real position. Bars became
+dot plots on a labelled RM 70 to 90 axis. Trends whose 95% interval includes zero read "no clear trend", and
+festival cards show their interval. Phones get bottom tabs, bottom sheets and stacked tables. "All
+ingredients" now updates the page in place, ranking the 28 shops with a recent price for all 8 items.
+Table rows, districts and shop lists can be opened with the keyboard.
+
+**Result.** Checked at 1440, 1024 and 375 px wide, with the map library, the basemap and the data file each
+blocked in turn: no console errors in normal use and no sideways scrolling at 375 px. The ranking page on a
+phone is 3,984 px long instead of 10,645 px.
+
+---
+
+## Iteration 18 · 2027-01-02 · Website: one visual language
+
+**Gap.** The site worked but looked like a stock dashboard: a sidebar, grids of similar cards, an icon next
+to every heading, and green to red colours that are hard to tell apart with red-green colour blindness. The
+map buried the price list under floating panels. The compare card added up different ingredients for each
+shop, so it could show the dearer shop with the lower total. The overview said every shop sells sugar at
+RM 2.85, but 3 of 136 charge RM 2.84.
+
+**Action.** Redesigned all six pages around one idea, prices hanging on a shelf-edge ruler drawn to scale. The
+system is written down in `docs/DESIGN_SYSTEM.md`. Price tiers now run teal, grey, vermilion, checked with a
+colour vision simulation. Yellow marks the best price only. The map has a docked panel for the list, filters
+and shop details. The compare card only adds up ingredients that both shops priced in the last 3 months. The
+method page shows the cluster profiles, the choice of k, the stability test and the prediction errors, read
+from `outputs/`.
+
+**Result.** No analysis result changed: `shops.geojson` is identical after a rebuild, and `summary.json` only
+gains four keys. Checked at 1920, 1440, 1024, 768, 390 and 320 px wide, with the map library and the basemap
+each blocked. No text on the six pages fell below the WCAG AA contrast ratio at 1440 px.
+
+---
+
+## Iteration 19 · 2027-01-02 · Website: a real street map, and shops where they really are
+
+**Gap.** The map was a pale background under strong district colours, with no useful streets, places or landmarks.
+Worse, many shops were not where the map said. 95 of 169 had no coordinates of their own and were drawn at a random
+offset from the centre of their postcode, area or district. Of the 74 that had been located, several were wrong: Pasar Mini
+Tmn Perai was 28 km off, and Agrobazaar Rakyat was in Tasek Gelugor instead of Sungai Ara.
+
+**Action.** Looked up every shop again from its PriceCatcher address in OpenStreetMap (shops, markets, buildings,
+house numbers, streets, estates). `gis/data/location_fixes.csv` now has one position per shop with its source and a
+precision: 99 exact, 70 approximate with a radius. The random offsets are gone, and the build stops if a shop has no
+position. The street map now uses OpenFreeMap vector tiles (OpenStreetMap data, no key) in our own style. Shops
+that would overlap merge into numbered rings, district tints are light and fade with zoom, and search also finds
+streets, areas and towns.
+
+**Result.** Prices, tiers and price index are identical for all 169 shops, and `summary.json` is byte-identical. 76
+shops moved by more than 1 km, so "Near me" distances and the planner's distance filter now give different, more
+accurate answers. The example distances in iteration 7 predate this. Nine shops near the Timur Laut and Barat Daya line
+fall just across it on the map; they keep the district KPDN lists. Checked at 1920, 1440, 1024 and 375 px wide, and
+with the tile server blocked. Street names and landmarks start at zoom 14, because the tiles do not carry them earlier.
+
+---
+
+## Iteration 20 · 2027-01-02 · Website: chain logos
+
+**Gap.** Chain shops looked the same as independent ones in lists and on the map.
+
+**Action.** Added the logos of nine chains to `gis/img/logos/`, taken from each chain's own website. They show
+beside shop names, in the shop panel, and on the map from zoom 14, above the dot so the price colour stays visible.
+The chain is read from the shop name (`BRANDS` in `gis/js/core.js`).
+
+**Result.** 35 of 169 shops carry a logo. JMS, Billion and Sugo have none, because no official website was found.
+Independent shops and markets have none. The logos are trademarks of their owners; permission to reuse them has not
+been asked.
+
+---
+
+## Iteration 21 · 2027-01-02 · Website: shop marks, three more chains, small motion
+
+**Gap.** Logos were too small to read, sat in the middle of sentences, made names start at different places in lists,
+and the selected shop's logo hid under its map ticket. On phones that ticket also hid under the shop sheet.
+
+**Action.** Lists now lead with a mark of one size: the chain logo, else a market or shop icon. Removed logos from
+running text. Added Billion, JMS and Mercato from their own websites, and used the compact official icons for
+99 Speedmart, Econsave and TF Value-Mart. The map ticket carries the logo, and is not drawn on phones while the shop
+sheet is open. Festival and trend estimates travel from zero the first time they are seen, and the planner's answer
+fades in when it changes.
+
+**Result.** 46 of 169 shops carry a logo. No official logo could be loaded for Sugo, Gama, C-Mart or Agrobazaar (their
+sites did not respond or refused), so they have the plain icon. The official JMS site lists two branches; the logo is
+shown for all seven shops named JMS. No horizontal overflow or broken image at 320, 390, 768, 1024, 1440 and 1920 px.
